@@ -152,10 +152,11 @@ describe('Embroidery Objection models', () => {
       projectId: id,
       previousStatus: null,
       newStatus: EmbroideryProjectStatus.completed,
-      effectiveAt: '2020-01-01T12:00:00Z',
+      effectiveDate: '2020-01-01',
+      sequence: 0,
     });
     expect(event.previousStatus).toBeNull();
-    expect(event.effectiveAt).toBe('2020-01-01T12:00:00Z');
+    expect(event.effectiveDate).toBe('2020-01-01');
   });
   it('validates image metadata without report attachments or signed URLs', () => {
     const photo = {

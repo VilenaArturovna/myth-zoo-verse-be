@@ -194,7 +194,7 @@ describe('Embroidery API PostgreSQL SQL contracts (no database)', () => {
           status: Status.planned,
           trackingMethod: 'stitches',
         },
-        '2026-11-28T00:00:00Z',
+        '2026-11-28',
       ),
     );
     expect(
@@ -207,7 +207,7 @@ describe('Embroidery API PostgreSQL SQL contracts (no database)', () => {
     expect(sql()).toContain('insert into "embroideryStatusEvents"');
     expect(bindings()).toContain(null);
     expect(bindings()).toContain('planned');
-    expect(bindings()).toContain('2026-11-28T00:00:00Z');
+    expect(bindings()).toContain('2026-11-28');
     expect(sql()).not.toMatch(
       /reports|totalStitches|stitchesNormalized|update "users"/,
     );
@@ -222,7 +222,7 @@ describe('Embroidery API PostgreSQL SQL contracts (no database)', () => {
             trackingMethod: 'stitches',
             status: Status.planned,
           },
-          '2026-11-28T00:00:00Z',
+          '2026-11-28',
         ),
       ),
     ).rejects.toThrow('history failed');
@@ -363,6 +363,9 @@ describe('Embroidery API PostgreSQL SQL contracts (no database)', () => {
     expect(sql()).toContain('"completedYear" integer null');
     expect(sql()).toContain('"completedMonth" integer null');
     expect(sql()).toContain('embroidery_completion_precision');
+    expect(sql()).toContain('check("completedYear" BETWEEN 1 AND 9999)');
+    expect(sql()).toContain('check("completedMonth" BETWEEN 1 AND 12)');
+    expect(sql()).not.toContain('??');
     expect(sql()).toContain(
       'CREATE UNIQUE INDEX embroidery_designer_normalized_unique',
     );

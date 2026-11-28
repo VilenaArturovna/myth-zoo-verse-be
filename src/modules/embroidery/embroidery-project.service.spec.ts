@@ -11,7 +11,11 @@ const owner = '00000000-0000-4000-8000-000000000001';
 const id = '00000000-0000-4000-8000-000000000002';
 describe('Embroidery project operations', () => {
   const trx = {};
-  let repository: any, limits: any, service: EmbroideryProjectService, row: any;
+  let repository: any,
+    limits: any,
+    service: EmbroideryProjectService,
+    row: any,
+    statuses: any;
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(new Date('2026-11-28T10:20:30Z'));
     row = {
@@ -47,7 +51,12 @@ describe('Embroidery project operations', () => {
       })),
     };
     limits = { assertCanEnterStatus: jest.fn(async () => undefined) };
-    service = new EmbroideryProjectService(repository, limits);
+    statuses = {
+      correctCompletionDate: jest.fn(async () => undefined),
+    };
+    service = new EmbroideryProjectService(repository, limits, statuses, {
+      assertWithinLimit: jest.fn(async () => undefined),
+    } as any);
   });
   afterEach(() => jest.useRealTimers());
   it.each([undefined, Mode.stitches, Mode.percentage])(
@@ -86,7 +95,7 @@ describe('Embroidery project operations', () => {
         trackingMethod: 'stitches',
         startedAt: null,
       }),
-      '2026-11-28T10:20:30.000Z',
+      null,
     );
     const values = repository.insert.mock.calls[0][1];
     expect(values).not.toHaveProperty('ownerId');
@@ -114,19 +123,19 @@ describe('Embroidery project operations', () => {
           totalCrosses: null,
           initialCrosses: 10,
         }),
-        '2025-04-03T00:00:00.000Z',
+        '2025-04-03',
       );
       expect(repository.insert).toHaveBeenCalledTimes(1);
     },
   );
-  it('does not invent a start date for an already started project with no known date', async () => {
+  it('defaults an already started project to the selected calendar day without fictitious transitions', async () => {
     await service.create(owner, {
       trackingMode: Mode.stitches,
       title: 'Проект',
       status: Status.paused,
     });
-    expect(repository.insert.mock.calls[0][1].startedAt).toBeNull();
-    expect(repository.insert.mock.calls[0][2]).toBe('2026-11-28T10:20:30.000Z');
+    expect(repository.insert.mock.calls[0][1].startedAt).toBe('2026-11-28');
+    expect(repository.insert.mock.calls[0][2]).toBe('2026-11-28');
   });
   it.each([undefined, '2020', '2020-02', '2020-02-29'])(
     'creates a historical completed project with date %s and display 100%% without a diary',
@@ -267,6 +276,26 @@ describe('Embroidery project operations', () => {
       completedMonth: 2,
       description: 'Описание',
     });
+    expect(statuses.correctCompletionDate).toHaveBeenCalledWith(
+      trx,
+      row,
+      expect.objectContaining({
+        completedAt: null,
+        completedYear: 2020,
+        completedMonth: 2,
+      }),
+      undefined,
+    );
+  });
+  it('aborts completion-card edits when their date conflicts with status history', async () => {
+    row.status = Status.completed;
+    statuses.correctCompletionDate.mockRejectedValue(
+      new BadRequestException('history conflict'),
+    );
+    await expect(
+      service.update(owner, id, { completedAt: '2020-02-01' }),
+    ).rejects.toThrow('history conflict');
+    expect(repository.patch).not.toHaveBeenCalled();
   });
   it('permits initial corrections before completion, but never changes tracking mode with existing entries', async () => {
     row.status = Status.inProgress;

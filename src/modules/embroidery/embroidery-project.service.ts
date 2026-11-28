@@ -1,3 +1,6 @@
+import { EmbroideryPercentageGuard } from './entries/percentage-guard';
+import { calendarToday } from './status/calendar';
+import { EmbroideryStatusService } from './status/status.service';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { EmbroideryProjectRepository } from './database/embroidery-project.repository';
 import { EmbroideryLimitsService } from './embroidery-limits.service';
@@ -33,7 +36,7 @@ function changes(input: Record<string, any>) {
   if (input.trackingMode !== undefined)
     result.trackingMethod = input.trackingMode;
   if (input.completedAt !== undefined)
-    Object.assign(result, completionColumns(input.completedAt));
+    Object.assign(result, completionColumns(input.completedAt, input.timeZone));
   return result;
 }
 @Injectable()
@@ -41,6 +44,8 @@ export class EmbroideryProjectService {
   constructor(
     private readonly repository: EmbroideryProjectRepository,
     private readonly limits: EmbroideryLimitsService,
+    private readonly statuses: EmbroideryStatusService,
+    private readonly percentages: EmbroideryPercentageGuard,
   ) {}
   async create(userId: string, input: CreateEmbroideryProjectDto) {
     if (!input.title?.trim())
@@ -61,11 +66,18 @@ export class EmbroideryProjectService {
       status: input.status ?? Status.planned,
       visibility: input.visibility ?? EmbroideryVisibility.public,
       trackingMethod: trackingMode,
-      startedAt: input.startedAt ?? null,
+      startedAt:
+        input.startedAt ??
+        ([Status.inProgress, Status.paused, Status.abandoned].includes(
+          input.status,
+        )
+          ? calendarToday(input.timeZone)
+          : null),
       createdAt: now,
       updatedAt: now,
     };
-    if (values.startedAt) checkDate(values.startedAt);
+    if (values.startedAt)
+      checkDate(values.startedAt, false, new Date(), input.timeZone);
     assertInitialState(values);
     return this.repository.transaction(async (trx) => {
       await this.limits.assertCanEnterStatus(userId, values.status, trx);
@@ -74,10 +86,13 @@ export class EmbroideryProjectService {
         !(await this.repository.designerExists(trx, values.designerId))
       )
         throw new BadRequestException('Дизайнер не найден');
-      const effectiveAt = values.startedAt
-        ? `${values.startedAt}T00:00:00.000Z`
-        : now;
-      const created = await this.repository.insert(trx, values, effectiveAt);
+      const effectiveDate =
+        values.status === Status.planned
+          ? null
+          : values.status === Status.completed
+            ? (values.completedAt ?? null)
+            : values.startedAt;
+      const created = await this.repository.insert(trx, values, effectiveDate);
       return new OwnEmbroideryProjectDto(
         await this.repository.one(created.id, userId, trx),
       );
@@ -115,6 +130,23 @@ export class EmbroideryProjectService {
       )
         throw new BadRequestException('Дизайнер не найден');
       assertInitialState({ ...current, ...patch });
+      if (
+        (patch.trackingMethod ?? current.trackingMethod) ===
+          EmbroideryTrackingMethod.percentage &&
+        (patch.initialPercentage !== undefined ||
+          patch.trackingMethod !== undefined)
+      )
+        await this.percentages.assertWithinLimit(trx, { ...current, ...patch });
+      if (
+        input.completedAt !== undefined &&
+        current.status === Status.completed
+      )
+        await this.statuses.correctCompletionDate(
+          trx,
+          current,
+          patch,
+          input.timeZone,
+        );
       await this.repository.patch(trx, id, userId, patch);
       return new OwnEmbroideryProjectDto(
         await this.repository.one(id, userId, trx),

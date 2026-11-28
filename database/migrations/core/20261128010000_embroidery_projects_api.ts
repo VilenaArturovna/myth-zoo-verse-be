@@ -17,24 +17,18 @@ export async function up(knex: Knex) {
     t.integer('completedYear').nullable();
     t.integer('completedMonth').nullable();
     t.check(
-      '?? BETWEEN 1 AND 9999',
-      ['completedYear'],
+      '"completedYear" BETWEEN 1 AND 9999',
+      [],
       'embroidery_completion_year',
     );
     t.check(
-      '?? BETWEEN 1 AND 12',
-      ['completedMonth'],
+      '"completedMonth" BETWEEN 1 AND 12',
+      [],
       'embroidery_completion_month',
     );
     t.check(
-      '(?? IS NULL OR (?? IS NULL AND ?? IS NULL)) AND (?? IS NULL OR ?? IS NOT NULL)',
-      [
-        'completedAt',
-        'completedYear',
-        'completedMonth',
-        'completedMonth',
-        'completedYear',
-      ],
+      '("completedAt" IS NULL OR ("completedYear" IS NULL AND "completedMonth" IS NULL)) AND ("completedMonth" IS NULL OR "completedYear" IS NOT NULL)',
+      [],
       'embroidery_completion_precision',
     );
   });

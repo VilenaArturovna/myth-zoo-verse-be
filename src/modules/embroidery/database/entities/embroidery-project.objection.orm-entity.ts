@@ -82,7 +82,7 @@ export class EmbroideryProjectObjectionOrmEntity
   article?: string | null;
   technique?: string | null;
   trackingMethod: EmbroideryTrackingMethod;
-  status?: EmbroideryProjectStatus;
+  status: EmbroideryProjectStatus;
   description?: string | null;
   notes?: string | null;
   visibility?: EmbroideryVisibility;

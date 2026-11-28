@@ -1,3 +1,12 @@
+import { EmbroideryEntryController } from './entries/entry.controller';
+import { EmbroideryEntryRepository } from './entries/entry.repository';
+import { EmbroideryEntryService } from './entries/entry.service';
+import { EmbroideryPercentageGuard } from './entries/percentage-guard';
+import { embroideryEntryHandlers } from './entries/entry.cqrs';
+import { EmbroideryStatusController } from './status/status.controller';
+import { EmbroideryStatusService } from './status/status.service';
+import { EmbroideryStatusRepository } from './status/status.repository';
+import { embroideryStatusHandlers } from './status/status.cqrs';
 import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { PremiumModule } from '@modules/premium/premium-access';
@@ -10,15 +19,26 @@ import { EmbroideryProjectRepository } from './database/embroidery-project.repos
 import { EmbroideryDesignerRepository } from './database/embroidery-designer.repository';
 @Module({
   imports: [CqrsModule, PremiumModule],
-  controllers: [EmbroideryController],
+  controllers: [
+    EmbroideryController,
+    EmbroideryStatusController,
+    EmbroideryEntryController,
+  ],
   providers: [
     ...embroideryHandlers,
+    ...embroideryEntryHandlers,
+    EmbroideryEntryService,
+    EmbroideryEntryRepository,
+    EmbroideryPercentageGuard,
+    ...embroideryStatusHandlers,
+    EmbroideryStatusService,
+    EmbroideryStatusRepository,
     EmbroideryProjectService,
     EmbroideryDesignerService,
     EmbroideryLimitsService,
     EmbroideryProjectRepository,
     EmbroideryDesignerRepository,
   ],
-  exports: [EmbroideryLimitsService],
+  exports: [EmbroideryLimitsService, EmbroideryStatusService],
 })
 export class EmbroideryModule {}

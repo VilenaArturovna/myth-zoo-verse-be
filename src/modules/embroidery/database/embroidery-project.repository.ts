@@ -37,14 +37,15 @@ export class EmbroideryProjectRepository {
   async insert(
     trx: Knex.Transaction,
     values: Record<string, any>,
-    effectiveAt: string,
+    effectiveDate: string | null,
   ) {
     const project = await Project.query(trx).insert(values);
     await StatusEvent.query(trx).insert({
       projectId: project.id,
       previousStatus: null,
       newStatus: project.status,
-      effectiveAt,
+      effectiveDate,
+      sequence: 0,
     });
     return project;
   }

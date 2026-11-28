@@ -3,6 +3,7 @@ import {
   EmbroideryProjectStatus as Status,
   EmbroideryTrackingMethod as Tracking,
 } from './types';
+import { calendarToday } from './status/calendar';
 import { INITIAL_FIELDS, STITCH_KINDS } from './project-fields';
 
 export function normalizeSearch(value: string) {
@@ -13,7 +14,12 @@ export function normalizeSearch(value: string) {
     .toLowerCase()
     .replace(/ё/g, 'е');
 }
-export function checkDate(value: string, partial = false, now = new Date()) {
+export function checkDate(
+  value: string,
+  partial = false,
+  now = new Date(),
+  timeZone = 'UTC',
+) {
   if (
     typeof value !== 'string' ||
     !(partial ? /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/ : /^\d{4}-\d{2}-\d{2}$/).test(
@@ -33,14 +39,14 @@ export function checkDate(value: string, partial = false, now = new Date()) {
   )
     throw new BadRequestException('Некорректная календарная дата');
   // A partial date compares only its known components, never an invented day.
-  if (value > now.toISOString().slice(0, value.length))
+  if (value > calendarToday(timeZone, now).slice(0, value.length))
     throw new BadRequestException('Дата не может быть в будущем');
   return value;
 }
-export function completionColumns(value: string | null) {
+export function completionColumns(value: string | null, timeZone = 'UTC') {
   if (!value)
     return { completedAt: null, completedYear: null, completedMonth: null };
-  checkDate(value, true);
+  checkDate(value, true, new Date(), timeZone);
   if (value.length === 10)
     return { completedAt: value, completedYear: null, completedMonth: null };
   const [year, month] = value.split('-').map(Number);

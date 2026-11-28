@@ -13,6 +13,13 @@ import { EMBROIDERY_LIMITS } from './embroidery.config';
 @Injectable()
 export class EmbroideryLimitsService {
   constructor(private readonly premium: PremiumAccess) {}
+  async lockOwner(userId: string, trx: Knex.Transaction) {
+    const user = await UserObjectionOrmEntity.query(trx)
+      .select('id')
+      .findById(userId)
+      .forUpdate();
+    if (!user) throw new NotFoundException('Пользователь не найден');
+  }
   // Caller must keep this transaction open through insertion/transition.
   // All target statuses use the same owner lock, including concurrent requests on different connections.
   async assertCanEnterStatus(
@@ -21,11 +28,7 @@ export class EmbroideryLimitsService {
     trx: Knex.Transaction,
     excludeProjectId?: string,
   ) {
-    const user = await UserObjectionOrmEntity.query(trx)
-      .select('id')
-      .findById(userId)
-      .forUpdate();
-    if (!user) throw new NotFoundException('Пользователь не найден');
+    await this.lockOwner(userId, trx);
     const limit = EMBROIDERY_LIMITS.freeProjectsPerStatus[status];
     if (limit === null || (await this.premium.hasPremium(userId, trx))) return;
     const query = Project.query(trx)

@@ -12,6 +12,7 @@ import {
   Matches,
   IsBoolean,
   IsDateString,
+  IsTimeZone,
   ValidateIf,
   IsOptional,
   Equals,
@@ -29,6 +30,11 @@ const trim = () =>
 // Exact decimal strings match PostgreSQL NUMERIC(9,4); no float conversion.
 const DECIMAL = /^\d{1,5}(\.\d{1,4})?$/;
 export class ProjectChangesDto {
+  @ApiPropertyOptional({ default: 'UTC', example: 'Asia/Omsk' })
+  @optional()
+  @IsTimeZone()
+  timeZone?: string;
+
   @ApiPropertyOptional()
   @ValidateIf(
     (object, value) =>
