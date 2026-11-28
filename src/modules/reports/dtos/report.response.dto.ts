@@ -49,6 +49,9 @@ export class ReportResponseDto {
   halfCrosses?: number;
 
   @ApiPropertyOptional({ nullable: true })
+  backstitch?: number;
+
+  @ApiPropertyOptional({ nullable: true })
   petits?: number;
 
   @ApiPropertyOptional({ nullable: true })
@@ -63,10 +66,8 @@ export class ReportResponseDto {
     this.codeWord = props.codeWord.word;
     this.userId = props.userId.value;
 
-    //TODO add generating url
-    this.startPhotoUrl = props.startPhotoKey?.value;
-    this.finishPhotoUrl = props.finishPhotoKey?.value;
-    this.sagaScreenshotUrl = props.sagaScreenshotKey?.value;
+    // Private object keys are not public URLs. GET /reports/:id/photos/:type
+    // authorizes the request and returns a temporary signed URL.
     this.userComment = props.userComment;
     this.reviewerComment = props.reviewerComment;
     this.status = props.status;
@@ -75,6 +76,7 @@ export class ReportResponseDto {
     this.stitchesNormalized = props.stitchesNormalized;
     this.crosses = props.stitchesRaw.crosses;
     this.halfCrosses = props.stitchesRaw.halfCrosses;
+    this.backstitch = props.stitchesRaw.backstitch;
     this.petits = props.stitchesRaw.petits;
     this.beads = props.stitchesRaw.beads;
   }

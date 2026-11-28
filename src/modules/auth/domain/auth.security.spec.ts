@@ -44,7 +44,21 @@ describe('Auth security and mail', () => {
     );
   });
   it('uses STARTTLS, certificate verification and bounded timeouts without debug logging', async () => {
-    const config = new ConfigService({ auth: authConfiguration() });
+    const settings = authConfiguration();
+    const config = new ConfigService({
+      auth: {
+        ...settings,
+        smtp: {
+          ...settings.smtp,
+          host: 'postbox.cloud.yandex.net',
+          port: 587,
+          secure: false,
+          local: false,
+          user: 'test-id',
+          password: 'test-secret',
+        },
+      },
+    });
     const transport = new PostboxTransport(config);
     expect(nodemailer.createTransport as jest.Mock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -185,6 +199,6 @@ describe('Auth security and mail', () => {
     ).not.toThrow();
     expect(
       validationSchema.extract('SMTP_PORT').validate(465).error,
-    ).toBeTruthy();
+    ).toBeUndefined();
   });
 });

@@ -1,3 +1,4 @@
+import { ReportReviewAction } from '@modules/reports/types/report-review-action.type';
 import { CommandHandler } from '@nestjs/cqrs';
 import { ApproveReportCommand } from './approve-report.command';
 import { Result } from '@libs/utils';
@@ -23,15 +24,13 @@ export class ApproveReportCommandHandler extends CommandHandlerBase<
 
     const repository = this.unitOfWork.getReportRepository(trxId);
 
-    const reportResult = await repository.getOneById(new UuidVO(payload.id));
-    const report = reportResult.unwrap();
-
-    report.approve();
-
-    // TODO add statistics
-    // TODO plus total stitches
-    // TODO plus essence
-
-    return repository.update(report);
+    // completeReview persists approval, stitch grant, SQL total increment and
+    // review history using this command's single UnitOfWork transaction.
+    return repository.completeReview(
+      new UuidVO(payload.id),
+      new UuidVO(payload.reviewerId),
+      new UuidVO(payload.reviewAssignmentId),
+      ReportReviewAction.approved,
+    );
   }
 }

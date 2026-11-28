@@ -21,7 +21,10 @@ export class AddStartPhotoController {
   constructor(private readonly commandBus: CommandBus) {}
 
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Add start photo' })
+  @ApiOperation({
+    summary: 'Legacy photo key echo; upload via POST /reports/:id/photos/start',
+    deprecated: true,
+  })
   @ApiOkResponse({ type: () => ReportResponseDto })
   @Patch(routes.reports.addStartPhoto)
   async addStartPhoto(

@@ -1,3 +1,5 @@
+import { UseGuards } from '@nestjs/common';
+import { ReportReviewerGuard } from '@modules/reports/guards/report-reviewer.guard';
 import { Controller, Get } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { Result } from '@libs/utils';
@@ -15,6 +17,7 @@ import { GetNextReportDaoModel } from '@modules/reports/database/read-model';
 import { MyId } from '@src/common';
 
 @ApiTags('reports/report')
+@UseGuards(ReportReviewerGuard)
 @Controller()
 export class GetNextReportController {
   constructor(private readonly queryBus: QueryBus) {}

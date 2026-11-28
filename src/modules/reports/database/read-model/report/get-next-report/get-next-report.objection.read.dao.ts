@@ -1,60 +1,38 @@
+import { Injectable } from '@nestjs/common';
 import { ExceptionBase } from '@libs/base-classes';
 import { Result } from '@libs/utils';
-import { Model } from 'objection';
-
+import { UuidVO } from '@libs/value-objects';
+import { NotFoundException } from '@libs/exceptions';
+import { GetNextReportQuery } from '@modules/reports/queries';
+import { ReportsUnitOfWork } from '@modules/reports/database/unit-of-work';
 import {
   GetNextReportDaoModel,
   GetNextReportReadDao,
 } from './get-next-report.read.dao';
-import { GetNextReportQuery } from '@modules/reports/queries';
-import { CoreTables } from '@libs/tables';
-import { NotFoundException } from '@libs/exceptions';
-import { ReportStatus } from '@modules/reports/types';
 
+@Injectable()
 export class GetNextReportObjectionReadDao extends GetNextReportReadDao {
+  constructor(private readonly unitOfWork: ReportsUnitOfWork) {
+    super();
+  }
+
   async query(
     query: GetNextReportQuery,
   ): Promise<Result<GetNextReportDaoModel, ExceptionBase>> {
-    const knex = Model.knex();
-
-    const qb = knex
-      .from(`${CoreTables.reports} as r`)
-      .select(
-        'r.id',
-        'r.createdAt',
-        'w.word as codeWord',
-        'r.startPhotoKey',
-        'r.finishPhotoKey',
-        'r.sagaScreenshotKey',
-        'r.userComment',
-        'r.stitchesNormalized',
-        'r.reviewerId',
-        knex.raw(`("stitchesRaw"->>'crosses')::int as crosses`),
-        knex.raw(`("stitchesRaw"->>'halfCrosses')::int as "halfCrosses"`),
-        knex.raw(`("stitchesRaw"->>'petits')::int as petits`),
-        knex.raw(`("stitchesRaw"->>'beads')::int as beads`),
-      )
-      .innerJoin(`${CoreTables.codeWords} as w`, 'r.codeWordId', 'w.id')
-      .where({ status: ReportStatus.pending })
-      .andWhere(function () {
-        this.whereNull('r.skipReviewerId').orWhere(
-          'r.skipReviewerId',
-          '<>',
-          query.params.reviewerId,
-        );
-      })
-      .orderBy('r.updatedAt', 'asc');
-
-    const reports = await qb;
-
-    if (!reports.length) {
-      return Result.fail(new NotFoundException('Нет отчетов для проверки'));
+    try {
+      const trxId = await this.unitOfWork.start();
+      const result = await this.unitOfWork.execute(trxId, () =>
+        this.unitOfWork
+          .getReportRepository(trxId)
+          .getOrAssignForReview(new UuidVO(query.params.reviewerId)),
+      );
+      const report = result.unwrap();
+      // Commit expiry cleanup even when the queue is empty, then return the usual 404.
+      if (!report)
+        return Result.fail(new NotFoundException('Нет отчетов для проверки'));
+      return Result.ok(new GetNextReportDaoModel(report));
+    } catch (error) {
+      return Result.fail(error);
     }
-
-    const currentReport = reports.find(
-      (r) => r.reviewerId === query.params.reviewerId,
-    );
-
-    return Result.ok(currentReport ?? reports[0]);
   }
 }

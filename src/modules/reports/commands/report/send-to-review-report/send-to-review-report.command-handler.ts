@@ -1,11 +1,12 @@
+import { applyReportContent } from '../report-content';
 import { CommandHandler } from '@nestjs/cqrs';
 import { SendToReviewReportCommand } from './send-to-review-report.command';
 import { Result } from '@libs/utils';
 import { ExceptionBase } from '@libs/base-classes';
 import { CommandHandlerBase } from '@libs/base-classes/command-handler.base';
 import { ReportsUnitOfWork } from '@modules/reports/database/unit-of-work';
-import { ReportEntity, StitchesVO } from '@modules/reports/domain';
-import { S3VO, UuidVO } from '@libs/value-objects';
+import { ReportEntity } from '@modules/reports/domain';
+import { UuidVO } from '@libs/value-objects';
 
 @CommandHandler(SendToReviewReportCommand)
 export class SendToReviewReportCommandHandler extends CommandHandlerBase<
@@ -28,23 +29,11 @@ export class SendToReviewReportCommandHandler extends CommandHandlerBase<
 
     report.checkIsMyReport(new UuidVO(payload.userId));
 
-    report.update({
-      userComment: payload.userComment,
-      startPhotoKey: new S3VO(payload.startPhotoKey),
-      finishPhotoKey: new S3VO(payload.finishPhotoKey),
-      sagaScreenshotKey: payload.sagaScreenshotKey
-        ? new S3VO(payload.sagaScreenshotKey)
-        : undefined,
-      stitchesRaw: new StitchesVO({
-        crosses: payload.crosses || 0,
-        halfCrosses: payload.halfCrosses || 0,
-        petits: payload.petits || 0,
-        beads: payload.beads || 0,
-      }),
-    });
+    applyReportContent(report, payload);
+    (await repository.checkPhotoKeysAvailable(report)).unwrap();
 
     report.sendToReview();
 
-    return repository.update(report);
+    return repository.saveOwnerContent(report, true);
   }
 }

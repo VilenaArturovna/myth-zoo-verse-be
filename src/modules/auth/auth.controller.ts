@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Post,
+  Patch,
   Req,
   Res,
   UseGuards,
@@ -44,6 +45,7 @@ import {
   MessageDto,
   SessionDto,
   ProfileDto,
+  ChangePasswordDto,
 } from './dto/auth.dto';
 import { GetOwnProfileQuery } from './queries/get-own-profile.query';
 
@@ -74,11 +76,34 @@ export class AuthController {
   @ApiOperation({
     summary: 'Регистрация; роль user; без сессии до подтверждения email',
     description:
-      '5/account и 15/IP за 15 мин; почтовый cooldown 60 секунд. Ответ нейтральный.',
+      '5/account и 15/IP за 15 мин; почтовый cooldown 60 секунд. Для email ответ нейтральный; занятый никнейм — 409 USERNAME_TAKEN.',
   })
   @ApiResponse({ status: 202, type: MessageDto })
+  @ApiConflictResponse({
+    description: 'USERNAME_TAKEN: никнейм уже занят без учёта регистра',
+  })
   register(@Body() body: RegisterDto, @Req() req: Request) {
-    return this.auth.register(body.email, body.password, req.ip);
+    return this.auth.register(
+      body.email,
+      body.password,
+      req.ip,
+      body.firstName,
+      body.username,
+    );
+  }
+
+  @Patch(routes.user.profile.password)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Сменить свой пароль и завершить другие сеансы' })
+  @ApiOkResponse({ type: MessageDto })
+  changePassword(@Body() body: ChangePasswordDto, @Req() req: any) {
+    return this.auth.changePassword(
+      req.user.id,
+      req.user.sessionId,
+      body.currentPassword,
+      body.newPassword,
+      req.ip,
+    );
   }
 
   @Public()

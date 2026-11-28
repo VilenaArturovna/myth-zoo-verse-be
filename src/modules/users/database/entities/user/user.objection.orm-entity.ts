@@ -11,20 +11,20 @@ export class UserObjectionOrmEntity extends UserModel {
   static get jsonSchema() {
     return {
       type: 'object',
-      required: ['username', 'crystals', 'totalStitches', 'role'],
+      required: ['firstName', 'username', 'totalStitches', 'role'],
       properties: {
         id: { type: 'string' },
         createdAt: { type: 'string' },
         updatedAt: { type: 'string' },
-        username: { type: 'string' },
+        firstName: { type: 'string', minLength: 1, maxLength: 50 },
+        username: { type: 'string', minLength: 3, maxLength: 30 },
         tgId: { type: ['string', 'null'] },
         email: { type: ['string', 'null'] },
         emailVerifiedAt: { type: ['string', 'null'] },
         passwordHash: { type: ['string', 'null'] },
-        crystals: { type: 'number' },
         totalStitches: { type: 'number' },
         role: { type: 'string' },
-        photoUrl: { type: ['string', 'null'] },
+        avatarKey: { type: ['string', 'null'] },
         refreshTokenHash: { type: ['string', 'null'] },
       },
     };

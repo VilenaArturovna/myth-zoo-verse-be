@@ -8,6 +8,7 @@ import { Injectable } from '@nestjs/common';
 
 export type AuthAction =
   | 'register'
+  | 'changePassword'
   | 'requestToken'
   | 'consumeToken'
   | 'login'

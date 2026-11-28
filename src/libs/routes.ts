@@ -23,6 +23,8 @@ export const routes = {
   user: {
     profile: {
       me: 'me',
+      avatar: '/me/avatar',
+      password: '/me/password',
       byId: userById,
     },
   },
@@ -37,7 +39,11 @@ export const routes = {
     root: reportsRoot,
     my: `${reportsRoot}/my`,
     next: `${reportsRoot}/next`,
+    reviewQueueCount: `${reportsRoot}/review-queue/count`,
     byId: reportById,
+    gallery: `${reportsRoot}/gallery`,
+    galleryById: `${reportsRoot}/gallery/:id`,
+    photo: `${reportById}/photos/:type`,
     addStartPhoto: `${reportById}/add-start-photo`,
     sendToReview: `${reportById}/send-to-review`,
     review: `${reportById}/review`,

@@ -1,6 +1,31 @@
+import { smtpConfiguration, assertSmtpSettings } from './smtp-configuration';
 import * as Joi from 'joi';
 
 export const validationSchema = Joi.object({
+  S3_ENABLED: Joi.boolean().default(false),
+  S3_ENDPOINT: Joi.string()
+    .uri({ scheme: ['https', 'http'] })
+    .allow('')
+    .optional(),
+  ...Object.fromEntries(
+    ['S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET'].map(
+      (name) => [
+        name,
+        Joi.string().when('S3_ENABLED', {
+          is: true,
+          then: Joi.required(),
+          otherwise: Joi.string().allow('').optional(),
+        }),
+      ],
+    ),
+  ),
+  S3_FORCE_PATH_STYLE: Joi.boolean().default(false),
+  REPORT_PHOTO_MAX_BYTES: Joi.number()
+    .integer()
+    .min(1)
+    .max(50 * 1024 * 1024)
+    .default(10 * 1024 * 1024),
+  S3_SIGNED_URL_SECONDS: Joi.number().integer().min(1).max(3600).default(900),
   FRONTEND_URL: Joi.string()
     .uri({ scheme: ['https', 'http'] })
     .default('http://localhost:5173'),
@@ -83,19 +108,23 @@ export const validationSchema = Joi.object({
       'TELEGRAM',
     ].map((name) => [`AUTH_LIMIT_${name}`, Joi.number().integer().min(1)]),
   ),
-  SMTP_HOST: Joi.string().hostname().default('postbox.cloud.yandex.net'),
-  SMTP_PORT: Joi.number().valid(587).default(587),
-  SMTP_USER: Joi.string().when('NODE_ENV', {
-    is: Joi.valid('production', 'staging'),
-    then: Joi.required(),
-    otherwise: Joi.optional(),
-  }),
-  SMTP_PASSWORD: Joi.string().when('NODE_ENV', {
-    is: Joi.valid('production', 'staging'),
-    then: Joi.required(),
-    otherwise: Joi.optional(),
-  }),
-  SMTP_FROM_ADDRESS: Joi.string().email().default('noreply@example.com'),
+  SMTP_HOST: Joi.alternatives()
+    .try(
+      Joi.string().hostname(),
+      Joi.string().ip({ version: ['ipv4', 'ipv6'] }),
+    )
+    .default('postbox.cloud.yandex.net'),
+  SMTP_PORT: Joi.number().integer().valid(1025, 587, 465).default(587),
+  SMTP_SECURE: Joi.boolean().optional(),
+  SMTP_USER: Joi.string().allow('').optional(),
+  SMTP_PASSWORD: Joi.string().allow('').optional(),
+  SMTP_FROM_ADDRESS: Joi.string()
+    .email({ tlds: { allow: false } })
+    .when('NODE_ENV', {
+      is: Joi.valid('production', 'staging'),
+      then: Joi.required(),
+      otherwise: Joi.string().default('noreply@example.com'),
+    }),
   SMTP_FROM_NAME: Joi.string().max(100).default('Игры для вышивальщиц'),
   //APP
   NODE_ENV: Joi.string().valid('development', 'staging', 'production', 'test'),
@@ -122,4 +151,15 @@ export const validationSchema = Joi.object({
   JWT_ACCESS_TTL: Joi.number().required(),
   JWT_REFRESH_TTL: Joi.number().required(),
   COOKIE_SECURE: Joi.boolean().required(),
+}).custom((value, helpers) => {
+  try {
+    assertSmtpSettings(smtpConfiguration(value));
+    return value;
+  } catch {
+    return helpers.error('any.custom', {
+      error: new Error(
+        'SMTP requires authenticated TLS on 587/465, or explicit local Mailpit on 1025 in development/test',
+      ),
+    });
+  }
 });

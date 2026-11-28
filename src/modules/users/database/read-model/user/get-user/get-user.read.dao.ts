@@ -16,16 +16,16 @@ export class GetUserDaoModel {
   updatedAt: string;
 
   @ApiProperty()
+  firstName: string;
+
+  @ApiProperty()
   username: string;
 
   @ApiPropertyOptional({ nullable: true })
-  photoUrl?: string;
+  avatarUrl: string | null;
 
   @ApiProperty()
   totalStitches: number;
-
-  @ApiProperty()
-  crystals: number;
 
   @ApiProperty()
   role: Role;

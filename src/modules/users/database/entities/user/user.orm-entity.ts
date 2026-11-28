@@ -6,10 +6,10 @@ export interface UserOrmEntityProps {
   email?: string;
   emailVerifiedAt?: string;
   passwordHash?: string;
+  firstName: string;
   username: string;
-  photoUrl?: string;
+  avatarKey?: string;
   totalStitches: number;
-  crystals: number;
   role: Role;
   refreshTokenHash?: string;
 }
@@ -18,27 +18,27 @@ export class UserOrmEntity
   extends OrmEntityBase<UserOrmEntityProps>
   implements UserOrmEntityProps
 {
-  crystals: number;
-  photoUrl?: string;
+  avatarKey?: string;
   role: Role;
   tgId?: string;
   email?: string;
   emailVerifiedAt?: string;
   passwordHash?: string;
   totalStitches: number;
+  firstName: string;
   username: string;
   refreshTokenHash?: string;
 }
 
 export class UserModel extends ModelBase implements UserOrmEntity {
-  crystals: number;
-  photoUrl?: string;
+  avatarKey?: string;
   role: Role;
   tgId?: string;
   email?: string;
   emailVerifiedAt?: string;
   passwordHash?: string;
   totalStitches: number;
+  firstName: string;
   username: string;
   refreshTokenHash?: string;
 }

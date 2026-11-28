@@ -1,9 +1,11 @@
+import { storageConfiguration } from './storage-configuration';
 import { authConfiguration } from './auth-configuration';
 import * as process from 'process';
 import { Config, EnvironmentTypes } from '@src/common';
 
 export const configuration = (): Config => ({
   auth: authConfiguration(),
+  storage: storageConfiguration(),
   app: {
     env: process.env.NODE_ENV as EnvironmentTypes,
     port: parseInt(process.env.PORT),

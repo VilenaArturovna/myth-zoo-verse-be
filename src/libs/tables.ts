@@ -2,6 +2,9 @@ export enum CoreTables {
   users = 'users',
   codeWords = 'codeWords',
   reports = 'reports',
+  reportReviewHistory = 'reportReviewHistory',
+  reportReviewSkips = 'reportReviewSkips',
+  reportStitchGrants = 'reportStitchGrants',
 }
 
 export enum ZooTables {

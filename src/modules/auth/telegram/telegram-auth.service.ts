@@ -1,3 +1,4 @@
+import { TelegramAvatarImportService } from './telegram-avatar-import.service';
 import {
   ConflictException,
   Injectable,
@@ -31,6 +32,7 @@ export class TelegramAuthService implements OnModuleInit, OnModuleDestroy {
     private readonly commands: CommandBus,
     private readonly auth: AuthService,
     private readonly limits: AuthRateLimitService,
+    private readonly avatarImport: TelegramAvatarImportService,
   ) {
     this.settings = config.get<AuthSettings>('auth');
   }
@@ -143,6 +145,17 @@ export class TelegramAuthService implements OnModuleInit, OnModuleDestroy {
         }),
       )
     ).unwrap();
+    if (result.initialAvatar && identity.picture) {
+      try {
+        result.user.avatarUrl = await this.avatarImport.run(
+          result.initialAvatar.userId,
+          result.initialAvatar.avatarVersion,
+          identity.picture,
+        );
+      } catch {
+        this.logger.warn({ event: 'telegram_avatar_import_failed' });
+      }
+    }
     return this.auth.sessionResponse(result, secrets.refresh, secrets.csrf);
   }
 }

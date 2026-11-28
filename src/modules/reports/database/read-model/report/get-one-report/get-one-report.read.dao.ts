@@ -61,6 +61,9 @@ export class GetOneReportDaoModel {
   halfCrosses?: number;
 
   @ApiPropertyOptional({ nullable: true })
+  backstitch?: number;
+
+  @ApiPropertyOptional({ nullable: true })
   petits?: number;
 
   @ApiPropertyOptional({ nullable: true })

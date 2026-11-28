@@ -1,3 +1,4 @@
+import { assertSmtpSettings } from '@src/common/config/smtp-configuration';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
@@ -12,6 +13,7 @@ export interface MailMessage {
 export abstract class MailTransport {
   abstract send(message: MailMessage): Promise<void>;
 }
+// Historical name retained; this single SMTP transport serves Postbox and local Mailpit.
 @Injectable()
 export class PostboxTransport extends MailTransport implements OnModuleDestroy {
   private readonly transport: nodemailer.Transporter;
@@ -19,12 +21,14 @@ export class PostboxTransport extends MailTransport implements OnModuleDestroy {
   constructor(config: ConfigService) {
     super();
     const smtp = config.get<AuthSettings>('auth').smtp;
+    assertSmtpSettings(smtp);
     this.from = { name: smtp.fromName, address: smtp.fromAddress };
     this.transport = nodemailer.createTransport({
       host: smtp.host,
       port: smtp.port,
-      secure: false,
-      requireTLS: true,
+      secure: smtp.secure,
+      requireTLS: !smtp.local && !smtp.secure,
+      ignoreTLS: smtp.local,
       tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' },
       auth: smtp.user ? { user: smtp.user, pass: smtp.password } : undefined,
       connectionTimeout: 5000,

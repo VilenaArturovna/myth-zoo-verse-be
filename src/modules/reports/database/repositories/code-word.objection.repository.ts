@@ -48,7 +48,7 @@ export class CodeWordObjectionRepository extends ObjectionRepositoryBase<
   ): Promise<Result<CodeWordEntity, ExceptionBase>> {
     try {
       const qb = this.repository
-        .query()
+        .query(this.unitOfWork.getTrx(this.trxId))
         .orderByRaw('random()')
         .where('isActive', true)
         .first();

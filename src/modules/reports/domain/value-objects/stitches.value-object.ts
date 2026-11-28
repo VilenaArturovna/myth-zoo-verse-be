@@ -2,64 +2,60 @@ import { ValueObject } from '@libs/base-classes/value-object.base';
 import { DomainException } from '@libs/exceptions';
 
 export interface StitchesProps {
-  crosses: number;
-  halfCrosses: number;
-  petits: number;
-  beads: number;
+  crosses?: number;
+  halfCrosses?: number;
+  backstitch?: number;
+  petits?: number;
+  beads?: number;
 }
 
-export class StitchesVO extends ValueObject<StitchesProps> {
-  constructor(props: StitchesProps) {
-    super(props);
-    this.validate();
+const FIELDS = [
+  'crosses',
+  'halfCrosses',
+  'backstitch',
+  'petits',
+  'beads',
+] as const;
+export class StitchesVO extends ValueObject<Required<StitchesProps>> {
+  constructor(props: StitchesProps = {}) {
+    const values = {} as Required<StitchesProps>;
+    for (const field of FIELDS) {
+      const value = props[field] === undefined ? 0 : props[field];
+      if (!Number.isSafeInteger(value) || value < 0) {
+        throw new DomainException(
+          `Значение ${field} должно быть неотрицательным целым числом`,
+        );
+      }
+      values[field] = value;
+    }
+    super(values);
+    if (!Number.isSafeInteger(this.calcNormalized())) {
+      throw new DomainException('Слишком большое количество стежков');
+    }
   }
-
-  static toJSON(vo: StitchesVO): StitchesProps {
-    return {
-      beads: vo.props.beads,
-      crosses: vo.props.crosses,
-      halfCrosses: vo.props.halfCrosses,
-      petits: vo.props.petits,
-    };
+  static toJSON(vo: StitchesVO): Required<StitchesProps> {
+    return { ...vo.props };
   }
-
   public calcNormalized(): number {
     return Math.ceil(
       this.props.crosses +
-        this.props.halfCrosses / 2 +
+        (this.props.halfCrosses + this.props.backstitch) / 2 +
         (this.props.petits + this.props.beads) / 1.5,
     );
   }
-
-  public get crosses(): number {
+  public get crosses() {
     return this.props.crosses;
   }
-
-  public get halfCrosses(): number {
+  public get halfCrosses() {
     return this.props.halfCrosses;
   }
-
-  public get petits(): number {
+  public get backstitch() {
+    return this.props.backstitch;
+  }
+  public get petits() {
     return this.props.petits;
   }
-
-  public get beads(): number {
+  public get beads() {
     return this.props.beads;
-  }
-
-  private validate() {
-    const negativeValues = [];
-
-    for (const key in this.props) {
-      if (this.props[key] < 0) {
-        negativeValues.push(key);
-      }
-    }
-
-    if (negativeValues.length) {
-      throw new DomainException(
-        `Значения ${negativeValues.join(', ')} меньше 0`,
-      );
-    }
   }
 }

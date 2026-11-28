@@ -26,11 +26,9 @@ export class ReviewReportCommandHandler extends CommandHandlerBase<
 
     const repository = this.unitOfWork.getReportRepository(trxId);
 
-    const reportResult = await repository.getOneById(new UuidVO(id));
-    const report = reportResult.unwrap();
-
-    report.startReview(new UuidVO(reviewerId));
-
-    return repository.update(report);
+    return repository.getOrAssignForReview(
+      new UuidVO(reviewerId),
+      new UuidVO(id),
+    );
   }
 }

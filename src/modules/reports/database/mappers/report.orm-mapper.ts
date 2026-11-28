@@ -32,6 +32,18 @@ export class ReportOrmMapper extends OrmMapper<
   protected toDomainProps(ormEntity: ReportOrmEntity): ReportEntityProps {
     return {
       status: ormEntity.status,
+      startThumbnailKey: ormEntity.startThumbnailKey
+        ? new S3VO(ormEntity.startThumbnailKey)
+        : undefined,
+      finishThumbnailKey: ormEntity.finishThumbnailKey
+        ? new S3VO(ormEntity.finishThumbnailKey)
+        : undefined,
+      reviewAssignmentId: ormEntity.reviewAssignmentId
+        ? new UuidVO(ormEntity.reviewAssignmentId)
+        : undefined,
+      submittedAt: ormEntity.submittedAt
+        ? new DateVO(ormEntity.submittedAt)
+        : undefined,
       startPhotoKey: ormEntity.startPhotoKey
         ? new S3VO(ormEntity.startPhotoKey)
         : undefined,
@@ -67,6 +79,10 @@ export class ReportOrmMapper extends OrmMapper<
     const props = entity.getCopiedProps();
     return {
       status: props.status,
+      startThumbnailKey: props.startThumbnailKey?.value ?? null,
+      finishThumbnailKey: props.finishThumbnailKey?.value ?? null,
+      reviewAssignmentId: props.reviewAssignmentId?.value ?? null,
+      submittedAt: props.submittedAt?.ISOString ?? null,
       startPhotoKey: props.startPhotoKey ? props.startPhotoKey?.value : null,
       finishPhotoKey: props.finishPhotoKey ? props.finishPhotoKey.value : null,
       sagaScreenshotKey: props.sagaScreenshotKey

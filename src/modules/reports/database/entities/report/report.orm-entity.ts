@@ -22,7 +22,11 @@ export interface ReportOrmEntityProps {
   reviewExpiresAt?: string;
   skipReviewerId?: string;
   deleteAt?: string;
+  startThumbnailKey?: string;
+  finishThumbnailKey?: string;
   approvedAt?: string;
+  submittedAt?: string;
+  reviewAssignmentId?: string;
 }
 
 export class ReportOrmEntity
@@ -44,7 +48,11 @@ export class ReportOrmEntity
   reviewExpiresAt?: string;
   skipReviewerId?: string;
   deleteAt?: string;
+  startThumbnailKey?: string;
+  finishThumbnailKey?: string;
   approvedAt?: string;
+  submittedAt?: string;
+  reviewAssignmentId?: string;
 }
 
 export class ReportModel extends ModelBase implements ReportOrmEntity {
@@ -63,5 +71,9 @@ export class ReportModel extends ModelBase implements ReportOrmEntity {
   reviewExpiresAt?: string;
   skipReviewerId?: string;
   deleteAt?: string;
+  startThumbnailKey?: string;
+  finishThumbnailKey?: string;
   approvedAt?: string;
+  submittedAt?: string;
+  reviewAssignmentId?: string;
 }

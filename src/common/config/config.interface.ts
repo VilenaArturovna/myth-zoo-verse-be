@@ -1,3 +1,4 @@
+import { StorageSettings } from './storage-configuration';
 import { AuthSettings } from './auth-configuration';
 
 export type EnvironmentTypes =
@@ -7,6 +8,7 @@ export type EnvironmentTypes =
   | 'test';
 
 export interface Config {
+  storage: StorageSettings;
   auth: AuthSettings;
   app: {
     env: EnvironmentTypes;

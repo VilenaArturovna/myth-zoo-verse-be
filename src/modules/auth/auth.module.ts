@@ -1,3 +1,6 @@
+import { TelegramAvatarDownloader } from './telegram/telegram-avatar-downloader';
+import { TelegramAvatarImportService } from './telegram/telegram-avatar-import.service';
+import { UsersModule } from '@modules/users/users.module';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { CqrsModule } from '@nestjs/cqrs';
@@ -17,9 +20,11 @@ import { TelegramAuthService } from './telegram/telegram-auth.service';
 import { TelegramTokenService } from './telegram/telegram-token.service';
 import { GetOwnProfileHandler } from './queries/get-own-profile.query';
 @Module({
-  imports: [JwtModule.register({}), CqrsModule],
+  imports: [JwtModule.register({}), CqrsModule, UsersModule],
   controllers: [AuthController, TelegramAuthController],
   providers: [
+    TelegramAvatarDownloader,
+    TelegramAvatarImportService,
     TelegramAuthService,
     TelegramTokenService,
     JwtAccessStrategy,

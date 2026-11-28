@@ -14,23 +14,29 @@ export interface ReportEntityProps {
   reviewerComment?: string;
   status: ReportStatus;
   reviewerId?: UuidVO;
-  reviewExpiresAt?: DateVO; // TODO add cron return to 'pending'
+  reviewExpiresAt?: DateVO;
   stitchesNormalized: number;
   stitchesRaw: StitchesVO;
-  skipReviewerId?: UuidVO; // чтобы этот же отчет снова не попался на проверке
+  skipReviewerId?: UuidVO; // legacy: current exclusions are stored in reportReviewSkips
   deleteAt?: DateVO; // когда МОЖНО удалить
+  startThumbnailKey?: S3VO;
+  finishThumbnailKey?: S3VO;
   approvedAt?: DateVO;
+  submittedAt?: DateVO;
+  reviewAssignmentId?: UuidVO;
 }
 
 type CreateReportEntityProps = Pick<ReportEntityProps, 'codeWord' | 'userId'>;
 
-type UpdateReportEntityProps = Pick<
-  ReportEntityProps,
-  | 'startPhotoKey'
-  | 'finishPhotoKey'
-  | 'sagaScreenshotKey'
-  | 'userComment'
-  | 'stitchesRaw'
+type UpdateReportEntityProps = Partial<
+  Pick<
+    ReportEntityProps,
+    | 'startPhotoKey'
+    | 'finishPhotoKey'
+    | 'sagaScreenshotKey'
+    | 'userComment'
+    | 'stitchesRaw'
+  >
 >;
 
 export class ReportEntity extends EntityBase<ReportEntityProps> {
@@ -66,7 +72,7 @@ export class ReportEntity extends EntityBase<ReportEntityProps> {
   // checkers
   public checkCanUpdate() {
     if (
-      ![ReportStatus.pending, ReportStatus.rejected].includes(this.props.status)
+      ![ReportStatus.draft, ReportStatus.rejected].includes(this.props.status)
     ) {
       throw new ConflictException('Вы не можете изменить отчет');
     }
@@ -96,28 +102,43 @@ export class ReportEntity extends EntityBase<ReportEntityProps> {
 
   // methods
   public update(props: UpdateReportEntityProps) {
-    this.props.startPhotoKey = props.startPhotoKey ?? null;
-    this.props.finishPhotoKey = props.finishPhotoKey ?? null;
-    this.props.sagaScreenshotKey = props.sagaScreenshotKey ?? null;
-    this.props.userComment = props.userComment ?? null;
-    this.props.stitchesRaw = props.stitchesRaw;
-    this.props.stitchesNormalized = props.stitchesRaw.calcNormalized();
-
+    this.checkCanUpdate();
+    for (const field of [
+      'startPhotoKey',
+      'finishPhotoKey',
+      'sagaScreenshotKey',
+      'userComment',
+    ] as const) {
+      if (props[field] !== undefined) this.props[field] = props[field] as never;
+    }
+    if (props.stitchesRaw !== undefined)
+      this.props.stitchesRaw = props.stitchesRaw;
+    this.props.stitchesNormalized = this.props.stitchesRaw.calcNormalized();
     this.validate();
   }
 
   public sendToReview() {
     this.checkCanSendToReview();
-
+    const normalized = this.props.stitchesRaw.calcNormalized();
+    if (normalized < 100)
+      throw new ForbiddenException(
+        'Минимальный размер отчета - 100 нормализованных стежков',
+      );
+    if (
+      !this.props.startPhotoKey?.value?.trim() ||
+      !this.props.finishPhotoKey?.value?.trim()
+    ) {
+      throw new ForbiddenException(
+        'Для отправки нужны стартовое и финишное фото',
+      );
+    }
+    this.props.stitchesNormalized = normalized;
     this.props.status = ReportStatus.pending;
+    this.props.submittedAt = DateVO.now();
   }
 
   public addStartPhoto(key: S3VO) {
-    if (!this.isDraft) {
-      throw new ForbiddenException(
-        'Стартовое фото можно добавить только к черновику отчета',
-      );
-    }
+    this.checkCanUpdate();
     this.props.startPhotoKey = key;
   }
 
@@ -128,7 +149,7 @@ export class ReportEntity extends EntityBase<ReportEntityProps> {
 
     this.props.status = ReportStatus.inReview;
     this.props.reviewerId = reviewerId;
-    this.props.skipReviewerId = null;
+    this.props.reviewAssignmentId = UuidVO.generate();
     this.props.reviewExpiresAt = DateVO.now().add(5, 'minutes');
   }
 
@@ -137,7 +158,7 @@ export class ReportEntity extends EntityBase<ReportEntityProps> {
 
     this.props.status = ReportStatus.pending;
     this.props.reviewExpiresAt = null;
-    this.props.skipReviewerId = this.props.reviewerId;
+    this.props.reviewAssignmentId = null;
     this.props.reviewerId = null;
   }
 
@@ -145,6 +166,7 @@ export class ReportEntity extends EntityBase<ReportEntityProps> {
     this.checkInReview();
 
     this.props.status = ReportStatus.rejected;
+    this.props.reviewAssignmentId = null;
     this.props.reviewerId = null;
     this.props.reviewExpiresAt = null;
     this.props.reviewerComment = reviewerComment;
@@ -154,17 +176,15 @@ export class ReportEntity extends EntityBase<ReportEntityProps> {
     this.checkInReview();
 
     this.props.status = ReportStatus.approved;
+    this.props.reviewAssignmentId = null;
+    this.props.reviewerId = null;
     this.props.reviewExpiresAt = null;
     this.props.deleteAt = DateVO.now().add(1, 'week');
     this.props.approvedAt = DateVO.now();
   }
 
   protected validate() {
-    if (
-      this.props.stitchesNormalized < 100 &&
-      this.props.status !== ReportStatus.draft
-    ) {
-      throw new ForbiddenException('Минимальный размер отчета - 100 крестиков');
-    }
+    // Drafts and rejected reports may be saved incrementally below the submission minimum.
+    // The transition to pending is the authoritative validation boundary.
   }
 }

@@ -17,11 +17,10 @@ export class GetUserObjectionReadDao extends GetUserReadDao {
       .from(CoreTables.users)
       .select(
         'id',
+        'firstName',
         'username',
         'createdAt',
-        'photoUrl',
         'totalStitches',
-        'crystals',
         'role',
       )
       .where('id', query.params.id)
@@ -29,7 +28,7 @@ export class GetUserObjectionReadDao extends GetUserReadDao {
 
     const user = await qb;
     return user
-      ? Result.ok(user)
+      ? Result.ok({ ...user, avatarUrl: null })
       : Result.fail(new NotFoundException('Пользователь не найден'));
   }
 }

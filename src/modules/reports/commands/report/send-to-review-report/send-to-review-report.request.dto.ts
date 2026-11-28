@@ -1,17 +1,29 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { AtLeastOneOf } from '@src/common';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Min,
+  Max,
+  ValidateIf,
+  Matches,
+} from 'class-validator';
 
 export class SendToReviewReportRequestDto {
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
-  startPhotoKey: string;
+  @Matches(/\S/)
+  startPhotoKey?: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
-  finishPhotoKey: string;
+  @Matches(/\S/)
+  finishPhotoKey?: string;
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
@@ -24,28 +36,38 @@ export class SendToReviewReportRequestDto {
   @IsString()
   userComment?: string;
 
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
+  @ApiPropertyOptional({ minimum: 0 })
+  @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
   crosses?: number;
 
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
+  @ApiPropertyOptional({ minimum: 0 })
+  @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
   halfCrosses?: number;
 
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
+  @ApiPropertyOptional({ minimum: 0 })
+  @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
   petits?: number;
 
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
+  @ApiPropertyOptional({ minimum: 0 })
+  @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
   beads?: number;
 
-  @AtLeastOneOf(['crosses', 'halfCrosses', 'petits', 'beads'], {
-    message: 'Необходимо заполнить данные о стежках',
-  })
-  _atLeastOne!: never;
+  @ApiPropertyOptional({ minimum: 0, description: 'Бэкстич и шовчики' })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  backstitch?: number;
 }

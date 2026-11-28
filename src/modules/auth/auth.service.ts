@@ -1,8 +1,13 @@
 import {
+  checkFirstName,
+  checkUsername,
+} from '@modules/users/domain/profile-names';
+import {
   Injectable,
   OnModuleInit,
   UnauthorizedException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -17,6 +22,8 @@ import {
   hashSecret,
   newSecret,
   PASSWORD_OPTIONS,
+  EXISTING_PASSWORD_MAX_LENGTH,
+  validNewPassword,
   normalizeEmail,
   AccessClaims,
 } from './domain/auth.security';
@@ -46,7 +53,17 @@ export class AuthService implements OnModuleInit {
     );
     return result.unwrap();
   }
-  async register(email: string, password: string, ip: string) {
+  async register(
+    email: string,
+    password: string,
+    ip: string,
+    firstName: string,
+    username: string,
+  ) {
+    if (!validNewPassword(password))
+      throw new BadRequestException('Пароль не соответствует требованиям');
+    firstName = checkFirstName(firstName);
+    username = checkUsername(username);
     email = normalizeEmail(email);
     await this.limits.consume('register', ip, email, true);
     const hash = await argon2.hash(password, PASSWORD_OPTIONS);
@@ -57,6 +74,8 @@ export class AuthService implements OnModuleInit {
       hash,
       hashSecret(token),
       this.settings.verifySeconds,
+      firstName,
+      username,
     );
     if (result.mail) await this.mail.send(email, 'verify-email', token);
     return { message: NEUTRAL_MESSAGE };
@@ -94,6 +113,8 @@ export class AuthService implements OnModuleInit {
     return { message: 'Почта подтверждена. Войдите в аккаунт.' };
   }
   async resetPassword(token: string, password: string, ip: string) {
+    if (!validNewPassword(password))
+      throw new BadRequestException('Пароль не соответствует требованиям');
     await this.limits.consume('token', ip, hashSecret(token));
     const passwordHash = await argon2.hash(password, PASSWORD_OPTIONS);
     const result = await this.execute(
@@ -105,6 +126,46 @@ export class AuthService implements OnModuleInit {
     if (result.mail)
       await this.mail.send(result.mail.email, 'password-changed');
     return { message: 'Пароль изменён. Войдите с новым паролем.' };
+  }
+  async changePassword(
+    userId: string,
+    sessionId: string,
+    currentPassword: string,
+    newPassword: string,
+    ip: string,
+  ) {
+    if (
+      typeof currentPassword !== 'string' ||
+      Array.from(currentPassword).length < 1 ||
+      Array.from(currentPassword).length > EXISTING_PASSWORD_MAX_LENGTH ||
+      !validNewPassword(newPassword)
+    )
+      throw new BadRequestException('Пароль не соответствует требованиям');
+    await this.limits.consume('login', ip, userId);
+    const user = await Model.knex()('users')
+      .where({ id: userId })
+      .first('passwordHash');
+    if (!user?.passwordHash)
+      throw new BadRequestException({
+        code: 'PASSWORD_NOT_AVAILABLE',
+        message: 'Для этого аккаунта смена пароля недоступна',
+      });
+    if (!(await argon2.verify(user.passwordHash, currentPassword)))
+      throw new UnauthorizedException({
+        code: 'CURRENT_PASSWORD_INVALID',
+        message: 'Текущий пароль неверен',
+      });
+    const hash = await argon2.hash(newPassword, PASSWORD_OPTIONS);
+    const result = await this.execute(
+      'changePassword',
+      userId,
+      user.passwordHash,
+      hash,
+      sessionId,
+    );
+    if (result.mail)
+      await this.mail.send(result.mail.email, 'password-changed');
+    return { message: 'Пароль изменён. Другие сеансы завершены.' };
   }
   async login(email: string, password: string, ip: string) {
     email = normalizeEmail(email);

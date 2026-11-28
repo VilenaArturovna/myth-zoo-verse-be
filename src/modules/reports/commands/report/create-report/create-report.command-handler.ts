@@ -28,14 +28,16 @@ export class CreateReportCommandHandler extends CommandHandlerBase<
     const reportRepository = this.unitOfWork.getReportRepository(trxId);
     const codeWordRepository = this.unitOfWork.getCodeWordRepository(trxId);
 
+    const ownerId = new UuidVO(userId);
+    (await reportRepository.lockDraftCreation(ownerId)).unwrap();
+    if ((await reportRepository.hasDraft(ownerId)).unwrap()) {
+      return Result.fail(new ConflictException('У Вас уже есть кодовое слово'));
+    }
+
     const lastReportResult = await reportRepository.getLastByUser(
       new UuidVO(userId),
     );
     const lastReport = lastReportResult.unwrap();
-
-    if (lastReport && lastReport.isDraft) {
-      return Result.fail(new ConflictException('У Вас уже есть кодовое слово'));
-    }
 
     const codeWordResult = await codeWordRepository.getRandom(
       lastReport?.codeWordId,

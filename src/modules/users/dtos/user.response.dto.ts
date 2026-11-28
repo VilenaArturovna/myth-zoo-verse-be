@@ -13,16 +13,16 @@ export class UserResponseDto {
   updatedAt: string;
 
   @ApiProperty()
+  firstName: string;
+
+  @ApiProperty()
   username: string;
 
   @ApiPropertyOptional({ nullable: true })
-  photoUrl?: string;
+  avatarUrl: string | null = null;
 
   @ApiProperty()
   totalStitches: number;
-
-  @ApiProperty()
-  crystals: number;
 
   @ApiProperty()
   role: Role;
@@ -32,10 +32,9 @@ export class UserResponseDto {
     this.id = entity.id.value;
     this.updatedAt = entity.updatedAt.ISOString;
     this.createdAt = entity.createdAt.ISOString;
+    this.firstName = props.firstName;
     this.username = props.username;
-    this.photoUrl = props.photoUrl?.value;
     this.totalStitches = props.totalStitches;
-    this.crystals = props.crystals;
     this.role = props.role;
   }
 }

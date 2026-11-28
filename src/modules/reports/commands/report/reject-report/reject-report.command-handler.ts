@@ -1,3 +1,4 @@
+import { ReportReviewAction } from '@modules/reports/types/report-review-action.type';
 import { CommandHandler } from '@nestjs/cqrs';
 import { RejectReportCommand } from './reject-report.command';
 import { Result } from '@libs/utils';
@@ -23,13 +24,13 @@ export class RejectReportCommandHandler extends CommandHandlerBase<
 
     const repository = this.unitOfWork.getReportRepository(trxId);
 
-    const reportResult = await repository.getOneById(new UuidVO(payload.id));
-    const report = reportResult.unwrap();
-
-    report.reject(payload.reviewerComment);
-
     // TODO add statistics
-
-    return repository.update(report);
+    return repository.completeReview(
+      new UuidVO(payload.id),
+      new UuidVO(payload.reviewerId),
+      new UuidVO(payload.reviewAssignmentId),
+      ReportReviewAction.rejected,
+      payload.reviewerComment,
+    );
   }
 }

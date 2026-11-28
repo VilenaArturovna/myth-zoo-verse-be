@@ -5,7 +5,7 @@ import {
 } from '@libs/base-classes';
 import { UserEntity, UserEntityProps } from '@modules/users/domain';
 import { UserOrmEntity, UserOrmEntityProps } from '../entities';
-import { HashVO, UrlVO } from '@libs/value-objects';
+import { HashVO, S3VO } from '@libs/value-objects';
 
 export class UserOrmMapper extends OrmMapper<
   UserEntity,
@@ -26,15 +26,15 @@ export class UserOrmMapper extends OrmMapper<
 
   protected toDomainProps(ormEntity: UserOrmEntity): UserEntityProps {
     return {
+      firstName: ormEntity.firstName,
       username: ormEntity.username,
       totalStitches: ormEntity.totalStitches,
-      crystals: ormEntity.crystals,
       role: ormEntity.role,
       tgId: ormEntity.tgId,
       email: ormEntity.email,
       emailVerifiedAt: ormEntity.emailVerifiedAt,
       passwordHash: ormEntity.passwordHash,
-      photoUrl: ormEntity.photoUrl ? new UrlVO(ormEntity.photoUrl) : null,
+      avatarKey: ormEntity.avatarKey ? new S3VO(ormEntity.avatarKey) : null,
       refreshTokenHash: ormEntity.refreshTokenHash
         ? new HashVO(ormEntity.refreshTokenHash)
         : null,
@@ -45,14 +45,14 @@ export class UserOrmMapper extends OrmMapper<
     const props = entity.getCopiedProps();
     return {
       role: props.role,
+      firstName: props.firstName,
       username: props.username,
       tgId: props.tgId ?? null,
       email: props.email ?? null,
       emailVerifiedAt: props.emailVerifiedAt ?? null,
       passwordHash: props.passwordHash ?? null,
-      crystals: props.crystals,
       totalStitches: props.totalStitches,
-      photoUrl: props.photoUrl ? props.photoUrl.value : null,
+      avatarKey: props.avatarKey ? props.avatarKey.value : null,
       refreshTokenHash: props.refreshTokenHash
         ? props.refreshTokenHash.value
         : null,

@@ -1,3 +1,4 @@
+import { BadRequestException } from '@libs/exceptions';
 import { CommandHandler } from '@nestjs/cqrs';
 import { AddStartPhotoCommand } from './add-start-photo.command';
 import { Result } from '@libs/utils';
@@ -5,7 +6,7 @@ import { ExceptionBase } from '@libs/base-classes';
 import { CommandHandlerBase } from '@libs/base-classes/command-handler.base';
 import { ReportsUnitOfWork } from '@modules/reports/database/unit-of-work';
 import { ReportEntity } from '@modules/reports/domain';
-import { S3VO, UuidVO } from '@libs/value-objects';
+import { UuidVO } from '@libs/value-objects';
 
 @CommandHandler(AddStartPhotoCommand)
 export class AddStartPhotoCommandHandler extends CommandHandlerBase<
@@ -27,8 +28,18 @@ export class AddStartPhotoCommandHandler extends CommandHandlerBase<
     const report = reportResult.unwrap();
 
     report.checkIsMyReport(new UuidVO(payload.userId));
-    report.addStartPhoto(new S3VO(payload.startPhotoKey));
+    report.checkCanUpdate();
+    if (
+      !payload.startPhotoKey ||
+      payload.startPhotoKey !== report.getCopiedProps().startPhotoKey?.value
+    ) {
+      throw new BadRequestException(
+        'Используйте загрузку POST /reports/:id/photos/start',
+      );
+    }
 
-    return repository.update(report);
+    (await repository.checkPhotoKeysAvailable(report)).unwrap();
+
+    return Result.ok(report);
   }
 }

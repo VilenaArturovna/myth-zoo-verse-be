@@ -1,3 +1,4 @@
+import { smtpConfiguration } from './smtp-configuration';
 const number = (name: string, fallback: number) =>
   Number(process.env[name] ?? fallback);
 export const authConfiguration = () => ({
@@ -45,13 +46,6 @@ export const authConfiguration = () => ({
   },
   limitWindowSeconds: number('AUTH_LIMIT_WINDOW_SECONDS', 900),
   mailCooldownSeconds: number('AUTH_MAIL_COOLDOWN_SECONDS', 60),
-  smtp: {
-    host: process.env.SMTP_HOST ?? 'postbox.cloud.yandex.net',
-    port: number('SMTP_PORT', 587),
-    user: process.env.SMTP_USER,
-    password: process.env.SMTP_PASSWORD,
-    fromAddress: process.env.SMTP_FROM_ADDRESS ?? 'noreply@example.com',
-    fromName: process.env.SMTP_FROM_NAME ?? 'Игры для вышивальщиц',
-  },
+  smtp: smtpConfiguration(),
 });
 export type AuthSettings = ReturnType<typeof authConfiguration>;

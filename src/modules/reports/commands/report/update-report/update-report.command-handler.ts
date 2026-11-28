@@ -1,11 +1,12 @@
+import { applyReportContent } from '../report-content';
 import { CommandHandler } from '@nestjs/cqrs';
 import { UpdateReportCommand } from './update-report.command';
 import { Result } from '@libs/utils';
 import { ExceptionBase } from '@libs/base-classes';
 import { CommandHandlerBase } from '@libs/base-classes/command-handler.base';
 import { ReportsUnitOfWork } from '@modules/reports/database/unit-of-work';
-import { S3VO, UuidVO } from '@libs/value-objects';
-import { ReportEntity, StitchesVO } from '@modules/reports/domain';
+import { UuidVO } from '@libs/value-objects';
+import { ReportEntity } from '@modules/reports/domain';
 
 @CommandHandler(UpdateReportCommand)
 export class UpdateReportCommandHandler extends CommandHandlerBase<
@@ -29,21 +30,9 @@ export class UpdateReportCommandHandler extends CommandHandlerBase<
     report.checkIsMyReport(new UuidVO(payload.userId));
     report.checkCanUpdate();
 
-    report.update({
-      userComment: payload.userComment,
-      startPhotoKey: new S3VO(payload.startPhotoKey),
-      finishPhotoKey: new S3VO(payload.finishPhotoKey),
-      sagaScreenshotKey: payload.sagaScreenshotKey
-        ? new S3VO(payload.sagaScreenshotKey)
-        : undefined,
-      stitchesRaw: new StitchesVO({
-        crosses: payload.crosses || 0,
-        halfCrosses: payload.halfCrosses || 0,
-        petits: payload.petits || 0,
-        beads: payload.beads || 0,
-      }),
-    });
+    applyReportContent(report, payload);
+    (await repository.checkPhotoKeysAvailable(report)).unwrap();
 
-    return repository.update(report);
+    return repository.saveOwnerContent(report);
   }
 }

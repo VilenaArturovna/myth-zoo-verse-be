@@ -1,14 +1,20 @@
+import {
+  checkFirstName,
+  checkUsername,
+  fallbackUsername,
+  validUsername,
+} from '../profile-names';
 import { EntityBase } from '@libs/base-classes';
-import { HashVO, IdVO, UrlVO } from '@libs/value-objects';
+import { HashVO, IdVO, S3VO } from '@libs/value-objects';
 import { Role } from '@modules/users/types';
 import { UserHasEmptyFieldsError } from '@modules/users/domain/errors';
 
 export interface UserEntityProps {
+  firstName: string;
   username: string;
-  photoUrl?: UrlVO;
+  avatarKey?: S3VO;
   tgId?: string;
   totalStitches: number;
-  crystals: number;
   role: Role;
   refreshTokenHash?: HashVO;
   email?: string;
@@ -18,13 +24,16 @@ export interface UserEntityProps {
 
 type CreateUserEntityProps = Pick<
   UserEntityProps,
-  'tgId' | 'refreshTokenHash' | 'photoUrl' | 'email' | 'passwordHash'
+  'tgId' | 'refreshTokenHash' | 'email' | 'passwordHash'
 > & {
   role?: Role;
   username?: string;
+  firstName?: string;
 };
 
-type UpdateUserEntityProps = Pick<UserEntityProps, 'photoUrl' | 'username'>;
+type UpdateUserEntityProps = Partial<
+  Pick<UserEntityProps, 'firstName' | 'username'>
+>;
 
 export class UserEntity extends EntityBase<UserEntityProps> {
   protected readonly _id: IdVO;
@@ -35,24 +44,16 @@ export class UserEntity extends EntityBase<UserEntityProps> {
         ...props,
         role: props.role ?? Role.user,
         totalStitches: 0,
-        crystals: 100,
-        username:
-          props.username ??
-          (props.tgId ? `Пользователь ${props.tgId}` : 'Пользователь'),
+        firstName: checkFirstName(props.firstName ?? 'Пользователь'),
+        username: validUsername(props.username)
+          ? checkUsername(props.username)
+          : fallbackUsername(),
       },
     });
   }
 
   public addStitches(value: number) {
     this.props.totalStitches += value;
-  }
-
-  public addCrystals(value: number) {
-    this.props.crystals += value;
-  }
-
-  public debitCrystals(value: number) {
-    this.props.crystals -= value;
   }
 
   public assignReviewer() {
@@ -64,8 +65,16 @@ export class UserEntity extends EntityBase<UserEntityProps> {
   }
 
   public update(props: UpdateUserEntityProps) {
-    this.props.username = props.username;
-    this.props.photoUrl = props.photoUrl;
+    const firstName =
+      props.firstName === undefined
+        ? this.props.firstName
+        : checkFirstName(props.firstName);
+    const username =
+      props.username === undefined
+        ? this.props.username
+        : checkUsername(props.username);
+    this.props.firstName = firstName;
+    this.props.username = username;
   }
 
   public setRefreshTokenHash(refreshTokenHash: HashVO) {
@@ -73,12 +82,14 @@ export class UserEntity extends EntityBase<UserEntityProps> {
   }
 
   protected validate() {
-    const { role, crystals, totalStitches, username } = this.props;
+    const { role, totalStitches, username, firstName } = this.props;
 
-    const requiredFields = [role, crystals, totalStitches, username];
+    const requiredFields = [role, totalStitches, username, firstName];
 
     if (requiredFields.some((f) => f === null || f === undefined)) {
       throw new UserHasEmptyFieldsError();
     }
+    this.props.firstName = checkFirstName(firstName);
+    this.props.username = checkUsername(username);
   }
 }

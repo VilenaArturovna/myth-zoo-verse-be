@@ -29,7 +29,21 @@ export class ReportObjectionOrmEntity extends ReportModel {
         userId: { type: 'string' },
         status: { type: 'string' },
         stitchesNormalized: { type: 'number' },
-        stitchesRaw: { type: 'object' },
+        stitchesRaw: {
+          type: 'object',
+          properties: Object.fromEntries(
+            ['crosses', 'halfCrosses', 'backstitch', 'petits', 'beads'].map(
+              (field) => [
+                field,
+                {
+                  type: 'integer',
+                  minimum: 0,
+                  maximum: Number.MAX_SAFE_INTEGER,
+                },
+              ],
+            ),
+          ),
+        },
         startPhotoKey: { type: ['string', 'null'] },
         finishPhotoKey: { type: ['string', 'null'] },
         sagaScreenshotKey: { type: ['string', 'null'] },
@@ -39,7 +53,11 @@ export class ReportObjectionOrmEntity extends ReportModel {
         skipReviewerId: { type: ['string', 'null'] },
         reviewExpiresAt: { type: ['string', 'null'] },
         deleteAt: { type: ['string', 'null'] },
+        startThumbnailKey: { type: ['string', 'null'] },
+        finishThumbnailKey: { type: ['string', 'null'] },
         approvedAt: { type: ['string', 'null'] },
+        submittedAt: { type: ['string', 'null'] },
+        reviewAssignmentId: { type: ['string', 'null'] },
       },
     };
   }

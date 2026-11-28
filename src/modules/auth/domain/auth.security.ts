@@ -2,6 +2,12 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import * as argon2 from 'argon2';
 
 // 64 MiB, three passes, one lane: benchmark on the deployment host before tuning.
+export {
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  EXISTING_PASSWORD_MAX_LENGTH,
+  validNewPassword,
+} from './password-policy';
 export const PASSWORD_OPTIONS = {
   type: argon2.argon2id,
   memoryCost: 65536,
@@ -26,13 +32,15 @@ export interface AccessClaims {
 }
 export const publicProfile = (user: any) => ({
   id: user.id,
+  firstName: user.firstName,
   username: user.username,
   email: user.email ?? null,
   emailVerifiedAt: user.emailVerifiedAt ?? null,
-  photoUrl: user.photoUrl ?? null,
+  avatarUrl: null as string | null,
+  hasPassword:
+    typeof user.passwordHash === 'string' && user.passwordHash.length > 0,
   role: user.role,
   totalStitches: user.totalStitches,
-  crystals: user.crystals,
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
 });

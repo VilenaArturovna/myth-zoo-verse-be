@@ -19,8 +19,8 @@ export class GetMyReportsObjectionReadDao extends GetMyReportsReadDao {
       .from(`${CoreTables.reports} as r`)
       .select('r.id', 'w.word as codeWord', 'r.status', 'r.stitchesNormalized')
       .innerJoin(`${CoreTables.codeWords} as w`, 'r.codeWordId', 'w.id')
-      .where({ userId: query.params.userId })
-      .andWhere('r.deleteAt', '>', 'now()')
+      // deleteAt is a legacy retention date, not a report deletion marker.
+      .where('r.userId', query.params.userId)
       .orderBy('r.createdAt', 'desc');
 
     return Result.ok(await qb);

@@ -37,6 +37,9 @@ export class GetOneReportObjectionReadDao extends GetOneReportReadDao {
         'rev.username' as 'reviewerUsername',
         knex.raw(`("stitchesRaw"->>'crosses')::int as crosses`),
         knex.raw(`("stitchesRaw"->>'halfCrosses')::int as "halfCrosses"`),
+        knex.raw(
+          `COALESCE(("stitchesRaw"->>'backstitch')::int, 0) as backstitch`,
+        ),
         knex.raw(`("stitchesRaw"->>'petits')::int as petits`),
         knex.raw(`("stitchesRaw"->>'beads')::int as beads`),
       )
@@ -44,7 +47,8 @@ export class GetOneReportObjectionReadDao extends GetOneReportReadDao {
       .innerJoin(`${CoreTables.users} as u`, 'r.userId', 'u.id')
       .leftJoin(`${CoreTables.users} as rev`, 'r.userId', 'rev.id')
       .where('r.id', query.params.id)
-      .whereNull('r.deleteAt')
+      // Report metadata remains accessible to its owner after photo retention ends.
+      .where('r.userId', query.params.userId)
       .first();
 
     const report = await qb;

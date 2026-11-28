@@ -1,3 +1,4 @@
+import { MyId } from '@src/common';
 import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { Result } from '@libs/utils';
@@ -25,8 +26,9 @@ export class GetOneReportController {
   @Get(routes.reports.byId)
   async getOneReport(
     @Param('id', ParseUUIDPipe) id: string,
+    @MyId() userId: string,
   ): Promise<GetOneReportDaoModel> {
-    const query = new GetOneReportQuery({ params: { id } });
+    const query = new GetOneReportQuery({ params: { id, userId } });
 
     const result: Result<GetOneReportDaoModel, ExceptionBase> =
       await this.queryBus.execute(query);

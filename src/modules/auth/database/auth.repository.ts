@@ -1,3 +1,9 @@
+import {
+  checkFirstName,
+  checkUsername,
+  validFirstName,
+  normalizeFirstName,
+} from '@modules/users/domain/profile-names';
 import { Model, Transaction } from 'objection';
 import { randomUUID } from 'crypto';
 import {
@@ -24,17 +30,67 @@ export class AuthRepository {
     passwordHash: string,
     tokenHash: string,
     ttl: number,
+    firstName: string,
+    username: string,
   ) {
-    const entity = UserEntity.create({ email, passwordHash });
-    const values = new UserOrmMapper().toOrmEntity(entity);
+    firstName = checkFirstName(firstName);
+    username = checkUsername(username);
+    const entity = UserEntity.create({
+      email,
+      passwordHash,
+      firstName,
+      username,
+    });
     const rows = await this.trx('users')
-      .insert(values)
+      .insert(new UserOrmMapper().toOrmEntity(entity))
       .onConflict()
       .ignore()
       .returning('*');
-    if (!rows.length) return {};
-    await this.issueToken(rows[0].id, 'verify-email', tokenHash, ttl);
+    const user = rows[0];
+    if (!user) {
+      const taken = await this.trx('users')
+        .whereRaw(
+          'username COLLATE users_username_ci = ?::text COLLATE users_username_ci',
+          [username],
+        )
+        .first('id');
+      if (taken)
+        throw new ConflictException({
+          code: 'USERNAME_TAKEN',
+          message: 'Этот никнейм уже занят',
+        });
+      return {};
+    }
+    await this.issueToken(user.id, 'verify-email', tokenHash, ttl);
     return { mail: { email, purpose: 'verify-email' as TokenPurpose } };
+  }
+  private async createUserWithFallback(
+    props: Parameters<typeof UserEntity.create>[0],
+  ) {
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const entity = UserEntity.create({
+        ...props,
+        firstName: validFirstName(props.firstName)
+          ? normalizeFirstName(props.firstName)
+          : 'Пользователь',
+        username: attempt === 0 ? props.username : undefined,
+      });
+      // ON CONFLICT avoids aborting this transaction on a generated-name collision.
+      const rows = await this.trx('users')
+        .insert(new UserOrmMapper().toOrmEntity(entity))
+        .onConflict()
+        .ignore()
+        .returning('*');
+      if (rows.length) return rows[0];
+      const identity = props.tgId
+        ? { tgId: props.tgId }
+        : { email: props.email };
+      if (await this.trx('users').where(identity).first('id')) return undefined;
+    }
+    throw new ConflictException({
+      code: 'USERNAME_GENERATION_FAILED',
+      message: 'Не удалось подобрать свободный никнейм; повторите запрос',
+    });
   }
   async issueToken(
     userId: string,
@@ -121,6 +177,57 @@ export class AuthRepository {
       mail: { email: user.email, purpose: 'password-changed' as const },
     };
   }
+  async changePassword(
+    userId: string,
+    expectedHash: string,
+    newHash: string,
+    sessionId: string,
+  ) {
+    const user = await this.trx('users')
+      .where({ id: userId })
+      .forUpdate()
+      .first();
+    if (!user?.passwordHash)
+      throw new BadRequestException({
+        code: 'PASSWORD_NOT_AVAILABLE',
+        message: 'Для этого аккаунта смена пароля недоступна',
+      });
+    if (user.passwordHash !== expectedHash)
+      throw new ConflictException({
+        code: 'PASSWORD_CHANGED_CONCURRENTLY',
+        message: 'Пароль уже изменён; повторите запрос',
+      });
+    const now = await this.now();
+    const session = await this.trx('authSessions')
+      .where({ id: sessionId, userId })
+      .whereNull('revokedAt')
+      .where('expiresAt', '>', now)
+      .forUpdate()
+      .first('id');
+    if (!session) throw new UnauthorizedException('Сессия недействительна');
+    const changed = await this.trx('users')
+      .where({ id: userId, passwordHash: expectedHash })
+      .update({
+        passwordHash: newHash,
+        refreshTokenHash: null,
+        updatedAt: now,
+      });
+    if (changed !== 1)
+      throw new ConflictException({
+        code: 'PASSWORD_CHANGED_CONCURRENTLY',
+        message: 'Пароль уже изменён; повторите запрос',
+      });
+    await this.trx('authSessions')
+      .where({ userId })
+      .whereNot('id', sessionId)
+      .whereNull('revokedAt')
+      .update({ revokedAt: now });
+    await this.trx('authOneTimeTokens')
+      .where({ userId, purpose: 'reset-password' })
+      .whereNull('usedAt')
+      .update({ usedAt: now });
+    return { mail: { email: user.email } };
+  }
   async login(userId: string, validatedHash: string, secrets: any) {
     const user = await this.trx('users')
       .where({ id: userId })
@@ -160,6 +267,7 @@ export class AuthRepository {
       telegramId: string;
       nonceHash: string;
       username?: string;
+      firstName?: string;
       validUntil: number;
     },
     secrets: any,
@@ -199,6 +307,7 @@ export class AuthRepository {
       .where({ provider: 'telegram', issuer, subject: identity.subject })
       .first();
     let user: any;
+    let createdUser: any;
     if (external) {
       if (String(external.telegramId) !== identity.telegramId)
         throw new ConflictException('Конфликт внешней идентичности');
@@ -217,14 +326,11 @@ export class AuthRepository {
         })
         .first();
       if (sameId) throw new ConflictException('Конфликт внешней идентичности');
-      const entity = UserEntity.create({
+      createdUser = await this.createUserWithFallback({
+        firstName: identity.firstName,
         tgId: identity.telegramId,
         username: identity.username,
       });
-      await this.trx('users')
-        .insert(new UserOrmMapper().toOrmEntity(entity))
-        .onConflict('tgId')
-        .ignore();
       user = await this.trx('users')
         .where({ tgId: identity.telegramId })
         .forUpdate()
@@ -245,7 +351,18 @@ export class AuthRepository {
     await this.trx('authLoginAttempts')
       .where({ id: attemptId })
       .update({ usedAt: now });
-    return this.createSession(user, 'telegram', secrets);
+    const session = await this.createSession(user, 'telegram', secrets);
+    return {
+      ...session,
+      ...(createdUser
+        ? {
+            initialAvatar: {
+              userId: user.id,
+              avatarVersion: user.avatarVersion,
+            },
+          }
+        : {}),
+    };
   }
   private async createSession(user: any, method: AuthMethod, secrets: any) {
     const now = await this.now();
