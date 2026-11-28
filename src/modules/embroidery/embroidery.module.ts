@@ -1,0 +1,24 @@
+import { Module } from '@nestjs/common';
+import { CqrsModule } from '@nestjs/cqrs';
+import { PremiumModule } from '@modules/premium/premium-access';
+import { EmbroideryController } from './embroidery.controller';
+import { embroideryHandlers } from './embroidery.cqrs';
+import { EmbroideryProjectService } from './embroidery-project.service';
+import { EmbroideryDesignerService } from './embroidery-designer.service';
+import { EmbroideryLimitsService } from './embroidery-limits.service';
+import { EmbroideryProjectRepository } from './database/embroidery-project.repository';
+import { EmbroideryDesignerRepository } from './database/embroidery-designer.repository';
+@Module({
+  imports: [CqrsModule, PremiumModule],
+  controllers: [EmbroideryController],
+  providers: [
+    ...embroideryHandlers,
+    EmbroideryProjectService,
+    EmbroideryDesignerService,
+    EmbroideryLimitsService,
+    EmbroideryProjectRepository,
+    EmbroideryDesignerRepository,
+  ],
+  exports: [EmbroideryLimitsService],
+})
+export class EmbroideryModule {}

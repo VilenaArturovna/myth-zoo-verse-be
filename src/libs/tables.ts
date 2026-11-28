@@ -19,3 +19,20 @@ export enum ZooTables {
   biomeBuildings = 'zooBiomeBuildings',
   creatures = 'zooCreatures',
 }
+
+export enum EmbroideryTables {
+  designers = 'embroideryDesigners',
+  designerAliases = 'embroideryDesignerAliases',
+  projects = 'embroideryProjects',
+  statusEvents = 'embroideryStatusEvents',
+  entries = 'embroideryEntries',
+  photos = 'embroideryPhotos',
+  wishlist = 'embroideryWishlist',
+  likes = 'embroideryLikes',
+  comments = 'embroideryComments',
+  complaints = 'embroideryComplaints',
+}
+
+export enum PlatformTables {
+  notifications = 'notifications',
+}

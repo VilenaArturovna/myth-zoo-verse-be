@@ -14,6 +14,7 @@ import { AuthModule } from '@modules/auth/auth.module';
 import { ReportsModule } from '@modules/reports/reports.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from '@modules/auth/guards/jwt-auth.guard';
+import { EmbroideryModule } from '@modules/embroidery/embroidery.module';
 import { WorldModule } from '@modules/world/world.module';
 
 @Module({
@@ -30,6 +31,7 @@ import { WorldModule } from '@modules/world/world.module';
     AuthModule,
     ReportsModule,
     WorldModule,
+    EmbroideryModule,
   ],
   controllers: [AppController],
   providers: [
