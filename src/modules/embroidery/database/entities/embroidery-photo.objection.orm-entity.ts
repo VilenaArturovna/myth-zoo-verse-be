@@ -8,7 +8,7 @@ import {
 import {
   uuid,
   text,
-  integer,
+  nullable,
   timestamp,
   enumeration,
   baseProperties,
@@ -23,6 +23,10 @@ export interface EmbroideryPhotoOrmEntityProps {
   thumbnailKey: string;
   mimeType: EmbroideryPhotoMimeType;
   sizeBytes: number;
+  sourceSizeBytes?: number | null;
+  thumbnailSizeBytes?: number | null;
+  thumbnailWidth?: number | null;
+  thumbnailHeight?: number | null;
   width: number;
   height: number;
   uploadedAt?: string;
@@ -41,6 +45,10 @@ export class EmbroideryPhotoObjectionOrmEntity
   thumbnailKey: string;
   mimeType: EmbroideryPhotoMimeType;
   sizeBytes: number;
+  sourceSizeBytes?: number | null;
+  thumbnailSizeBytes?: number | null;
+  thumbnailWidth?: number | null;
+  thumbnailHeight?: number | null;
   width: number;
   height: number;
   uploadedAt?: string;
@@ -73,7 +81,23 @@ export class EmbroideryPhotoObjectionOrmEntity
           type: 'string',
           enum: ['image/jpeg', 'image/png', 'image/webp'],
         },
-        sizeBytes: { type: 'integer', minimum: 1, maximum: 5242880 },
+        sizeBytes: { type: 'integer', minimum: 1, maximum: 2147483647 },
+        sourceSizeBytes: nullable({
+          type: 'integer',
+          minimum: 1,
+          maximum: 5242880,
+        }),
+        thumbnailSizeBytes: nullable({
+          type: 'integer',
+          minimum: 1,
+          maximum: 2147483647,
+        }),
+        thumbnailWidth: nullable({ type: 'integer', minimum: 1, maximum: 640 }),
+        thumbnailHeight: nullable({
+          type: 'integer',
+          minimum: 1,
+          maximum: 640,
+        }),
         width: { type: 'integer', minimum: 1, maximum: 2147483647 },
         height: { type: 'integer', minimum: 1, maximum: 2147483647 },
         uploadedAt: timestamp,

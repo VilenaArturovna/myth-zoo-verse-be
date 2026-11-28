@@ -132,11 +132,6 @@ export class EmbroideryProjectRepository {
       'c.mimeType as coverMimeType',
       'c.uploadedAt as coverUploadedAt',
     );
-    if (own)
-      q.select(
-        'c.imageKey as coverImageKey',
-        'c.thumbnailKey as coverThumbnailKey',
-      );
     return q;
   }
   private filter(

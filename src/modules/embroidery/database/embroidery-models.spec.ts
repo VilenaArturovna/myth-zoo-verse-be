@@ -173,7 +173,7 @@ describe('Embroidery Objection models', () => {
     expect(Photo.create(photo).thumbnailKey).toBe('private/thumb');
     for (const patch of [
       { mimeType: 'image/heic' },
-      { sizeBytes: 5242881 },
+      { sourceSizeBytes: 5242881 },
       { width: 0 },
       { slot: 4 },
     ])

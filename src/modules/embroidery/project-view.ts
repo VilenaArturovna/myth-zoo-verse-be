@@ -46,10 +46,5 @@ export class OwnEmbroideryProjectDto extends PublicEmbroideryProjectDto {
     for (const key of OWNER_FIELDS)
       if (row[key] !== undefined) this[key] = row[key];
     this.completedAt = completionValue(row);
-    if (this.cover)
-      Object.assign(this.cover, {
-        imageKey: row.coverImageKey,
-        thumbnailKey: row.coverThumbnailKey,
-      });
   }
 }
