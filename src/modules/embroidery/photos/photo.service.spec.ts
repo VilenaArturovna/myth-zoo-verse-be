@@ -99,6 +99,41 @@ describe('Embroidery photo S3 publication lifecycle', () => {
     );
   });
   afterEach(() => jest.restoreAllMocks());
+  it.each([120, 900])(
+    'signs a thumbnail from preloaded metadata with a lifetime capped at five minutes (%s)',
+    async (seconds) => {
+      config.get = () => ({ enabled: true, signedUrlSeconds: seconds });
+      const signer = new EmbroideryPhotoService(
+        repository,
+        images,
+        storage,
+        garbage,
+        cleanup,
+        config,
+      );
+      await signer.thumbnailUrl(row());
+      expect(storage.signedGetUrl).toHaveBeenCalledTimes(1);
+      expect(storage.signedGetUrl).toHaveBeenCalledWith(
+        photoKeys(projectId, photoId).thumbnailKey,
+        Math.min(seconds, 300),
+      );
+      expect(repository.read).not.toHaveBeenCalled();
+      expect(images.prepare).not.toHaveBeenCalled();
+    },
+  );
+  it('rejects a full-size or unrelated key instead of signing it as a thumbnail', async () => {
+    await expect(
+      service.thumbnailUrl(row({ thumbnailKey: row().imageKey })),
+    ).rejects.toThrow('Некорректные метаданные фотографии');
+    await expect(
+      service.thumbnailUrl(
+        row({
+          thumbnailKey: photoKeys('another-project', photoId).thumbnailKey,
+        }),
+      ),
+    ).rejects.toThrow('Некорректные метаданные фотографии');
+    expect(storage.signedGetUrl).not.toHaveBeenCalled();
+  });
   it('uploads both unique private derivatives before publishing metadata and only then cleans old files', async () => {
     const result = await service.upload(owner, projectId, file, true, {
       type: EmbroideryCoverType.personal,

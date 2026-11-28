@@ -84,6 +84,21 @@ export class EmbroideryAnalyticsRepository {
       .where('p.id', projectId)
       .first<Aggregate>(aggregates(trx));
   }
+  async pageTotals(
+    trx: Knex.Transaction,
+    userId: string,
+    projectIds: readonly string[],
+  ): Promise<Record<string, Aggregate>> {
+    if (!projectIds.length) return {};
+    const rows = (await this.ownedEntries(trx, userId)
+      .whereIn('p.id', [...projectIds])
+      .select('e.projectId')
+      .select(aggregates(trx))
+      .groupBy('e.projectId')) as unknown as Array<
+      Aggregate & { projectId: string }
+    >;
+    return Object.fromEntries(rows.map((row) => [row.projectId, row]));
+  }
   async periodTotals(
     trx: Knex.Transaction,
     userId: string,

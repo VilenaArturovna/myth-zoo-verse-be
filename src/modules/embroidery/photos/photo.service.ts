@@ -39,6 +39,21 @@ export class EmbroideryPhotoService {
   ) {
     this.settings = config.get<StorageSettings>('storage');
   }
+  // Signs metadata already authorized and selected by the caller, without a database read.
+  async thumbnailUrl(
+    row: Pick<PhotoRecord, 'projectId' | 'id'> & {
+      thumbnailKey: string | null;
+    },
+  ): Promise<string> {
+    if (row.thumbnailKey !== photoKeys(row.projectId, row.id).thumbnailKey)
+      throw new InternalServerErrorException(
+        'Некорректные метаданные фотографии',
+      );
+    return this.storage.signedGetUrl(
+      row.thumbnailKey,
+      Math.min(this.settings.signedUrlSeconds, 300),
+    );
+  }
   private async dto(row: PhotoRecord): Promise<EmbroideryPhotoDto> {
     const expected = photoKeys(row.projectId, row.id);
     if (
@@ -51,7 +66,7 @@ export class EmbroideryPhotoService {
     const expiresIn = Math.min(this.settings.signedUrlSeconds, 300);
     const [url, thumbnailUrl] = await Promise.all([
       this.storage.signedGetUrl(row.imageKey, expiresIn),
-      this.storage.signedGetUrl(row.thumbnailKey, expiresIn),
+      this.thumbnailUrl(row),
     ]);
     return new EmbroideryPhotoDto(row, url, thumbnailUrl, expiresIn);
   }

@@ -1,3 +1,4 @@
+import { EmbroideryLimitsService } from './embroidery-limits.service';
 import { CommandHandler, QueryHandler } from '@nestjs/cqrs';
 import { Result } from '@libs/utils';
 import {
@@ -146,7 +147,23 @@ export class GetEmbroideryDesignersHandler {
   }
 }
 
+export class GetOwnEmbroideryProjectsSummaryQuery {
+  constructor(readonly userId: string) {}
+}
+@QueryHandler(GetOwnEmbroideryProjectsSummaryQuery)
+export class GetOwnEmbroideryProjectsSummaryHandler {
+  constructor(private readonly limits: EmbroideryLimitsService) {}
+  async execute(message: GetOwnEmbroideryProjectsSummaryQuery) {
+    try {
+      return Result.ok(await this.limits.summary(message.userId));
+    } catch (error) {
+      return Result.fail(error);
+    }
+  }
+}
+
 export const embroideryHandlers = [
+  GetOwnEmbroideryProjectsSummaryHandler,
   CreateEmbroideryProjectHandler,
   PatchEmbroideryProjectHandler,
   CreateEmbroideryDesignerHandler,

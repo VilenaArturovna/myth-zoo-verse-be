@@ -1,3 +1,4 @@
+import { EmbroideryAnalyticsRepository } from '@modules/embroidery/analytics/analytics.repository';
 import knex from 'knex';
 import { Model } from 'objection';
 import { ConflictException, NotFoundException } from '@nestjs/common';
@@ -222,7 +223,7 @@ describe('Embroidery photo metadata transactions (PostgreSQL SQL mocks)', () => 
   });
   it('uses a parent project FOR UPDATE lock before loading slots and publishing, under READ COMMITTED', async () => {
     const real = new EmbroideryPhotoRepository(
-      new EmbroideryProjectRepository(),
+      new EmbroideryProjectRepository(new EmbroideryAnalyticsRepository()),
       garbage,
     );
     await real.publish(owner, projectId, upload(99), false, {});

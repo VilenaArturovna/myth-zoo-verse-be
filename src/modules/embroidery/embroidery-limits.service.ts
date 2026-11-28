@@ -1,3 +1,5 @@
+import { Model } from 'objection';
+import { EmbroideryProjectSummaryDto } from './embroidery.dto';
 import {
   ConflictException,
   Injectable,
@@ -13,6 +15,32 @@ import { EMBROIDERY_LIMITS } from './embroidery.config';
 @Injectable()
 export class EmbroideryLimitsService {
   constructor(private readonly premium: PremiumAccess) {}
+  async summary(userId: string): Promise<EmbroideryProjectSummaryDto> {
+    return Model.knex().transaction(
+      async (trx) => {
+        // Deliberately independent of the list's tab, search, sorting and pagination.
+        const rows = (await Project.query(trx)
+          .select('status')
+          .count('* as count')
+          .where({ userId })
+          .whereNull('deletedAt')
+          .groupBy('status')) as unknown as Array<{
+          status: EmbroideryProjectStatus;
+          count: string;
+        }>;
+        const counts = Object.fromEntries(
+          Object.values(EmbroideryProjectStatus).map((status) => [status, 0]),
+        ) as Record<EmbroideryProjectStatus, number>;
+        for (const row of rows) counts[row.status] = Number(row.count);
+        return {
+          counts,
+          freeLimits: { ...EMBROIDERY_LIMITS.freeProjectsPerStatus },
+          hasPremium: await this.premium.hasPremium(userId, trx),
+        };
+      },
+      { isolationLevel: 'repeatable read', readOnly: true },
+    );
+  }
   async lockOwner(userId: string, trx: Knex.Transaction) {
     const user = await UserObjectionOrmEntity.query(trx)
       .select('id')

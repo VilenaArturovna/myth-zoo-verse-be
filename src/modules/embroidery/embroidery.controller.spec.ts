@@ -17,7 +17,14 @@ describe('Embroidery controller and CQRS wiring', () => {
       expect(
         reflector.get(IS_PUBLIC_KEY, EmbroideryController.prototype[method]),
       ).toBe(true);
-    for (const method of ['create', 'patch', 'my', 'own', 'createDesigner'])
+    for (const method of [
+      'create',
+      'patch',
+      'my',
+      'mySummary',
+      'own',
+      'createDesigner',
+    ])
       expect(
         reflector.get(IS_PUBLIC_KEY, EmbroideryController.prototype[method]),
       ).toBeUndefined();
@@ -30,7 +37,7 @@ describe('Embroidery controller and CQRS wiring', () => {
     expect(
       Reflect.getMetadata(MODULE_METADATA.PROVIDERS, EmbroideryModule),
     ).toEqual(expect.arrayContaining(embroideryHandlers));
-    expect(embroideryHandlers).toHaveLength(8);
+    expect(embroideryHandlers).toHaveLength(9);
   });
   it('routes owner operations using the session identity and public reads without a role/owner override', async () => {
     const commands = {

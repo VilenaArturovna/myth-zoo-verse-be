@@ -371,3 +371,18 @@ export class CreateEmbroideryDesignerDto {
   @MaxLength(255)
   name: string;
 }
+
+export class EmbroideryProjectSummaryDto {
+  @ApiProperty({
+    type: Object,
+    description: 'All five statuses; includes zero counts and excludes trash',
+  })
+  counts: Record<EmbroideryProjectStatus, number>;
+  @ApiProperty({
+    type: Object,
+    description: 'Free limits by status; null means unlimited',
+  })
+  freeLimits: Record<EmbroideryProjectStatus, number | null>;
+  @ApiProperty()
+  hasPremium: boolean;
+}

@@ -1,3 +1,4 @@
+import { EmbroideryAnalyticsRepository } from '@modules/embroidery/analytics/analytics.repository';
 import knex from 'knex';
 import { Model } from 'objection';
 import { NotFoundException } from '@nestjs/common';
@@ -10,7 +11,9 @@ const entryId = '00000000-0000-4000-8000-000000000003';
 describe('Embroidery diary PostgreSQL SQL contracts (no database)', () => {
   const db = knex({ client: 'pg' });
   const entries = new EmbroideryEntryRepository(),
-    projects = new EmbroideryProjectRepository();
+    projects = new EmbroideryProjectRepository(
+      new EmbroideryAnalyticsRepository(),
+    );
   let statements: { sql: string; bindings: any[] }[],
     projectFound: boolean,
     entryFound: boolean,

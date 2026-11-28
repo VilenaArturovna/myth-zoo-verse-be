@@ -1,3 +1,4 @@
+import { EmbroideryProgressCalculator } from '../analytics/progress.calculator';
 import {
   BadRequestException,
   ConflictException,
@@ -491,6 +492,8 @@ describe('Embroidery diary operations', () => {
       {} as any,
       {} as any,
       percentages,
+      new EmbroideryProgressCalculator(),
+      {} as any,
     );
     await expect(
       cards.update(owner, projectId, { initialPercentage: '30.0001' }),

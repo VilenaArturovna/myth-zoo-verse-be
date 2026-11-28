@@ -1,3 +1,9 @@
+import {
+  EmbroideryProgressCalculator,
+  emptyAggregate,
+} from './analytics/progress.calculator';
+import { AnalyticsProject } from './analytics/analytics.types';
+import { EmbroideryPhotoService } from './photos/photo.service';
 import { EmbroideryPercentageGuard } from './entries/percentage-guard';
 import { calendarToday } from './status/calendar';
 import { EmbroideryStatusService } from './status/status.service';
@@ -22,6 +28,7 @@ import {
 } from './types';
 import {
   OwnEmbroideryProjectDto,
+  OwnEmbroideryProjectListItemDto,
   PublicEmbroideryProjectDto,
 } from './project-view';
 
@@ -46,6 +53,8 @@ export class EmbroideryProjectService {
     private readonly limits: EmbroideryLimitsService,
     private readonly statuses: EmbroideryStatusService,
     private readonly percentages: EmbroideryPercentageGuard,
+    private readonly calculator: EmbroideryProgressCalculator,
+    private readonly photos: EmbroideryPhotoService,
   ) {}
   async create(userId: string, input: CreateEmbroideryProjectDto) {
     if (!input.title?.trim())
@@ -160,12 +169,32 @@ export class EmbroideryProjectService {
     return new PublicEmbroideryProjectDto(await this.repository.one(id));
   }
   async list(input: EmbroideryListDto, userId?: string) {
-    const { rows, ...pagination } = await this.repository.list(input, userId);
+    const { rows, entryTotals, ...pagination } = await this.repository.list(
+      input,
+      userId,
+    );
     return {
-      data: rows.map((row) =>
-        userId === undefined
-          ? new PublicEmbroideryProjectDto(row)
-          : new OwnEmbroideryProjectDto(row),
+      data: await Promise.all(
+        rows.map(async (row) => {
+          if (userId === undefined) return new PublicEmbroideryProjectDto(row);
+          const totals = entryTotals[row.id] ?? emptyAggregate();
+          const progress = this.calculator.progress(
+            row as unknown as AnalyticsProject,
+            totals,
+          );
+          return new OwnEmbroideryProjectListItemDto(
+            row,
+            progress,
+            totals.lastReportDate,
+            row.coverId
+              ? await this.photos.thumbnailUrl({
+                  projectId: row.id,
+                  id: row.coverId,
+                  thumbnailKey: row.coverThumbnailKey,
+                })
+              : null,
+          );
+        }),
       ),
       ...pagination,
     };

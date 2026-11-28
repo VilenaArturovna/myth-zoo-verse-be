@@ -1,3 +1,4 @@
+import { EmbroideryAnalyticsRepository } from '@modules/embroidery/analytics/analytics.repository';
 import knex from 'knex';
 import { Model } from 'objection';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
@@ -23,7 +24,9 @@ describe('Embroidery API PostgreSQL SQL contracts (no database)', () => {
     count: number,
     failHistory: boolean;
   let ownerGate: Promise<void> | undefined, similarRows: any[];
-  const projects = new EmbroideryProjectRepository();
+  const projects = new EmbroideryProjectRepository(
+    new EmbroideryAnalyticsRepository(),
+  );
   const designers = new EmbroideryDesignerRepository();
   beforeEach(() => {
     statements = [];
@@ -167,7 +170,7 @@ describe('Embroidery API PostgreSQL SQL contracts (no database)', () => {
         owner,
       );
       expect(sql()).toContain(
-        '"p"."isPinned" desc, "p"."pinnedPosition" asc nulls last',
+        '"p"."isPinned" desc, case when p."isPinned" then p."pinnedPosition" end asc nulls last',
       );
       expect(sql()).toContain(expected);
       expect(sql()).toContain(fallback);

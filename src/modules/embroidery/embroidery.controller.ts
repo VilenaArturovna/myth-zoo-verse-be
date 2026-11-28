@@ -10,12 +10,13 @@ import {
   Query,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { MyId, Public } from '@src/common';
 import {
   CreateEmbroideryProjectDto,
   PatchEmbroideryProjectDto,
   EmbroideryListDto,
+  EmbroideryProjectSummaryDto,
   CreateEmbroideryDesignerDto,
   DesignerListDto,
 } from './embroidery.dto';
@@ -24,6 +25,7 @@ import {
   PatchEmbroideryProjectCommand,
   CreateEmbroideryDesignerCommand,
   GetOwnEmbroideryProjectsQuery,
+  GetOwnEmbroideryProjectsSummaryQuery,
   GetOwnEmbroideryProjectQuery,
   GetEmbroideryCatalogQuery,
   GetPublicEmbroideryProjectQuery,
@@ -56,6 +58,19 @@ export class EmbroideryController {
     return (
       await this.queries.execute(
         new GetOwnEmbroideryProjectsQuery(userId, input),
+      )
+    ).unwrap();
+  }
+  @ApiBearerAuth()
+  @Header('Cache-Control', 'no-store')
+  @Get('projects/my/summary')
+  @ApiOkResponse({ type: EmbroideryProjectSummaryDto })
+  async mySummary(
+    @MyId() userId: string,
+  ): Promise<EmbroideryProjectSummaryDto> {
+    return (
+      await this.queries.execute(
+        new GetOwnEmbroideryProjectsSummaryQuery(userId),
       )
     ).unwrap();
   }

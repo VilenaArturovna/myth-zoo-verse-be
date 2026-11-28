@@ -1,3 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
+import type { EmbroideryProgressCalculator } from './analytics/progress.calculator';
 import { OWNER_FIELDS, PUBLIC_FIELDS } from './project-fields';
 import { completionValue } from './project-rules';
 import { EmbroideryProjectStatus } from './types';
@@ -46,5 +48,36 @@ export class OwnEmbroideryProjectDto extends PublicEmbroideryProjectDto {
     for (const key of OWNER_FIELDS)
       if (row[key] !== undefined) this[key] = row[key];
     this.completedAt = completionValue(row);
+  }
+}
+
+// This projection is used exclusively by GET /projects/my, never by the catalogue.
+export class OwnEmbroideryProjectListItemDto extends OwnEmbroideryProjectDto {
+  @ApiProperty({ type: Number, nullable: true, minimum: 0, maximum: 100 })
+  progressPercent: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Exact integer as a string, including values above JS safe integer precision',
+  })
+  completedNormalizedStitches: string | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  lastEntryDate: string | null;
+  @ApiProperty({ type: String, format: 'uri', nullable: true })
+  coverThumbnailUrl: string | null;
+  constructor(
+    row: Record<string, any>,
+    progress: ReturnType<EmbroideryProgressCalculator['progress']>,
+    lastEntryDate: string | null,
+    coverThumbnailUrl: string | null,
+  ) {
+    super(row);
+    // Only the bounded display percentage is converted to Number; integer volumes stay exact.
+    this.progressPercent =
+      progress.percentage === null ? null : Number(progress.percentage);
+    this.completedNormalizedStitches = progress.normalizedCompleted;
+    this.lastEntryDate = lastEntryDate;
+    this.coverThumbnailUrl = coverThumbnailUrl;
   }
 }

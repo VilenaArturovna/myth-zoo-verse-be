@@ -1,3 +1,4 @@
+import { EmbroideryProgressCalculator } from './analytics/progress.calculator';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { EmbroideryProjectService } from './embroidery-project.service';
 import {
@@ -54,9 +55,16 @@ describe('Embroidery project operations', () => {
     statuses = {
       correctCompletionDate: jest.fn(async () => undefined),
     };
-    service = new EmbroideryProjectService(repository, limits, statuses, {
-      assertWithinLimit: jest.fn(async () => undefined),
-    } as any);
+    service = new EmbroideryProjectService(
+      repository,
+      limits,
+      statuses,
+      {
+        assertWithinLimit: jest.fn(async () => undefined),
+      } as any,
+      new EmbroideryProgressCalculator(),
+      {} as any,
+    );
   });
   afterEach(() => jest.useRealTimers());
   it.each([undefined, Mode.stitches, Mode.percentage])(

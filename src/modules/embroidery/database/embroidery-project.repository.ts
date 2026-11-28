@@ -1,3 +1,4 @@
+import { EmbroideryAnalyticsRepository } from '../analytics/analytics.repository';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Knex } from 'knex';
 import { Model } from 'objection';
@@ -31,6 +32,7 @@ export const completionOrder = `coalesce(to_char(p."completedAt", 'YYYY-MM-DD'),
 
 @Injectable()
 export class EmbroideryProjectRepository {
+  constructor(private readonly analytics: EmbroideryAnalyticsRepository) {}
   transaction<T>(work: (trx: Knex.Transaction) => Promise<T>): Promise<T> {
     return Model.knex().transaction(work, { isolationLevel: 'read committed' });
   }
@@ -191,10 +193,8 @@ export class EmbroideryProjectRepository {
     own: boolean,
   ) {
     if (own)
-      q.orderBy('p.isPinned', 'desc').orderBy(
-        'p.pinnedPosition',
-        'asc',
-        'last',
+      q.orderBy('p.isPinned', 'desc').orderByRaw(
+        'case when p."isPinned" then p."pinnedPosition" end asc nulls last',
       );
     const sort =
       f.sort ??
@@ -205,7 +205,7 @@ export class EmbroideryProjectRepository {
           : EmbroiderySort.createdAt);
     const direction =
       f.direction ?? (sort === EmbroiderySort.title ? 'asc' : 'desc');
-    if (!f.sort && f.q) {
+    if (!f.sort && f.q && !(own && f.status === Status.inProgress)) {
       const exprs = ['p.title', 'p.article', 'd.name'].map((column) =>
         trx.raw('coalesce(similarity(?, ?), 0)', [
           normalizedColumn(trx, column),
@@ -236,14 +236,35 @@ export class EmbroideryProjectRepository {
         const count = await q.clone().resultSize();
         const page = filters.page ?? 1,
           limit = userId === undefined ? 24 : (filters.limit ?? 24);
+        const pageQuery = this.fields(q, trx, userId !== undefined);
+        if (userId !== undefined)
+          pageQuery.select('c.thumbnailKey as coverThumbnailKey');
         const rows = await this.order(
-          this.fields(q, trx, userId !== undefined),
+          pageQuery,
           trx,
           filters,
           userId !== undefined,
         )
           .limit(limit)
-          .offset((page - 1) * limit);
+          .offset((page - 1) * limit)
+          .castTo<
+            Array<
+              Project & {
+                coverId: string | null;
+                coverThumbnailKey: string | null;
+              }
+            >
+          >();
+        // Aggregate only the selected owner page, in the same repeatable-read snapshot.
+        // Public catalogue reads retain their original queries and response projection.
+        if (userId !== undefined) {
+          const entryTotals = await this.analytics.pageTotals(
+            trx,
+            userId,
+            rows.map((row) => row.id),
+          );
+          return { rows, entryTotals, total: count, page, limit };
+        }
         return { rows, total: count, page, limit };
       },
       { isolationLevel: 'repeatable read', readOnly: true },
